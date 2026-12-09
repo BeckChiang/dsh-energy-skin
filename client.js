@@ -351,6 +351,19 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         const doc = window.document
         const win = window
+
+        // 先注册桥接插槽：它同时是「本模块确实被执行了」的信号。以前这段在
+        // apply 末尾，任何前置步骤抛错都会让桥接凭空消失，排查时无法区分
+        // 「模块没加载」和「加载了但中途失败」（2026-12-09 排查记录）。
+        safe(() =>
+          ctx.slots.inject('conversation.composer.dock', () =>
+            ctx.slots.register(
+              { name: 'conversation.composer.dock', id: 'energy-skin-pulse', order: 950 },
+              EnergyPulse,
+            ),
+          ),
+        )
+
         ensureStyle(doc)
 
         const adapter = createAdapter(doc, win)
@@ -375,8 +388,17 @@ window.__ModuleLoader__.load({
         let standalone = null
 
         if (host && typeof host.register === 'function') {
-          safe(() => host.register(adapter))
+          const ok = safe(() => {
+            host.register(adapter)
+            return true
+          }, false)
+          safe(() => {
+            window.__energySkinStatus = ok ? 'registered' : 'register-failed'
+          })
         } else {
+          safe(() => {
+            window.__energySkinStatus = 'standalone'
+          })
           standalone = safe(() => mountStandalone(doc, win, adapter), null)
           const onReady = () => {
             safe(() => {
@@ -399,15 +421,6 @@ window.__ModuleLoader__.load({
             const mode = event && event.detail && event.detail.mode
             if (mode && standalone) safe(() => standalone.handle.setMode(mode))
           }),
-        )
-
-        safe(() =>
-          ctx.slots.inject('conversation.composer.dock', () =>
-            ctx.slots.register(
-              { name: 'conversation.composer.dock', id: 'energy-skin-pulse', order: 950 },
-              EnergyPulse,
-            ),
-          ),
         )
       },
     }
