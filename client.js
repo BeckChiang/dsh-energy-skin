@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.5.0'
+const SKIN_VERSION = '0.5.1'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -1362,8 +1362,8 @@ function readWhale(win) {
 function readFish(win) {
   return safe(() => {
     const raw = Number(win.localStorage.getItem(FISH_KEY))
-    return Number.isFinite(raw) && raw >= 0.5 && raw <= 2 ? raw : 1
-  }, 1)
+    return Number.isFinite(raw) && raw >= 0.5 && raw <= 2 ? raw : 0.9
+  }, 0.9)
 }
 
 /** 效果注册表：面板、持久化、CSS 开关都从这里派生，后续加效果只加一行。 */
@@ -1372,16 +1372,16 @@ const FX_DEFS = [
   { key: 'speed', label: '漂移速度', kind: 'range', min: 25, max: 400, step: 25, def: 150, unit: '%' },
   { key: 'lights', label: '四层漂移光', kind: 'range', min: 0, max: 200, step: 10, def: 120, unit: '%' },
   { key: 'sheen', label: '旋转光带', kind: 'range', min: 0, max: 200, step: 10, def: 100, unit: '%' },
-  { key: 'dots', label: '细点阵', kind: 'range', min: 0, max: 200, step: 10, def: 110, unit: '%' },
-  { key: 'floats', label: '上浮光点', kind: 'range', min: 0, max: 200, step: 10, def: 130, unit: '%' },
-  { key: 'cross', label: '交叠高光', kind: 'range', min: 0, max: 200, step: 10, def: 130, unit: '%' },
-  { key: 'hover', label: '跟随鼠标', kind: 'range', min: 0, max: 200, step: 10, def: 120, unit: '%' },
+  { key: 'dots', label: '细点阵', kind: 'range', min: 0, max: 200, step: 10, def: 68, unit: '%' },
+  { key: 'floats', label: '上浮光点', kind: 'range', min: 0, max: 200, step: 10, def: 68, unit: '%' },
+  { key: 'cross', label: '交叠高光', kind: 'range', min: 0, max: 200, step: 10, def: 88, unit: '%' },
+  { key: 'hover', label: '跟随鼠标', kind: 'range', min: 0, max: 200, step: 10, def: 88, unit: '%' },
   { key: 'hoverDepth', label: '跟随幅度', kind: 'range', min: 0, max: 120, step: 6, def: 48, unit: 'px' },
-  { key: 'spot', label: '鼠标光斑', kind: 'range', min: 0, max: 200, step: 10, def: 110, unit: '%' },
+  { key: 'spot', label: '鼠标光斑', kind: 'range', min: 0, max: 200, step: 10, def: 80, unit: '%' },
   { key: 'lens', label: '透镜强度', kind: 'range', min: 0, max: 200, step: 10, def: 100, unit: '%' },
   { key: 'lensSize', label: '透镜直径', kind: 'range', min: 120, max: 340, step: 20, def: 220, unit: 'px' },
-  { key: 'ui', label: '侧栏状态层', kind: 'range', min: 0, max: 200, step: 10, def: 100, unit: '%' },
-  { key: 'composer', label: '输入框光晕', kind: 'range', min: 0, max: 200, step: 10, def: 120, unit: '%' },
+  { key: 'ui', label: '侧栏状态层', kind: 'range', min: 0, max: 200, step: 10, def: 72, unit: '%' },
+  { key: 'composer', label: '输入框光晕', kind: 'range', min: 0, max: 200, step: 10, def: 46, unit: '%' },
   { key: 'composerSize', label: '光晕大小', kind: 'range', min: 80, max: 220, step: 10, def: 120, unit: '%' },
 ]
 const THEME_KEY = 'dsh.energy.theme'
