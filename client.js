@@ -21,9 +21,10 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.1.3'
+const SKIN_VERSION = '0.2.0'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
+const WHALE_KEY = 'dsh.energy.whale'
 const STYLE_ID = 'dsh-energy-skin-css'
 
 // 9×5 像素鲸：'#' 身体、'o' 眼睛、'.' 透明。朝右，尾巴在左。
@@ -31,11 +32,11 @@ const PIXEL_ROWS = ['#........', '##..###..', '#########', '.###o###.', '..#####
 
 const CSS = [
   '.en-root{position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:layout paint;z-index:0;isolation:isolate;',
-  'background:radial-gradient(120% 90% at 15% 8%,#1a0f2c 0%,transparent 55%),radial-gradient(120% 100% at 88% 12%,#04222f 0%,transparent 62%),#05060a}',
-  '.en-layer{position:absolute;inset:-25%;filter:blur(64px);opacity:.5;mix-blend-mode:screen;will-change:transform,opacity}',
+  'background:radial-gradient(120% 90% at 15% 8%,rgba(255,214,228,.55) 0%,transparent 58%),radial-gradient(120% 100% at 88% 12%,rgba(206,240,255,.6) 0%,transparent 64%),#fbfaf7}',
+  '.en-layer{position:absolute;inset:-25%;filter:blur(64px);opacity:.55;mix-blend-mode:normal;will-change:transform,opacity}',
   '.en-layer.a{background:radial-gradient(34% 30% at 30% 36%,#ff4d6d 0%,rgba(255,77,109,0) 70%);animation:en-drift-a 26s ease-in-out infinite}',
   '.en-layer.b{background:radial-gradient(40% 34% at 70% 56%,#2f7dff 0%,rgba(47,125,255,0) 70%);animation:en-drift-b 31s ease-in-out infinite}',
-  '.en-cross{position:absolute;inset:0;mix-blend-mode:screen;opacity:.55;filter:blur(46px);',
+  '.en-cross{position:absolute;inset:0;mix-blend-mode:normal;opacity:.6;filter:blur(46px);',
   'background:radial-gradient(26% 22% at 52% 46%,rgba(0,229,212,.5) 0%,rgba(0,229,212,0) 72%);animation:en-breathe 9s ease-in-out infinite}',
   '.en-root[data-en="thinking"] .en-cross{animation-duration:3.2s;opacity:.72}',
   '.en-root[data-en="thinking"] .en-layer{opacity:.62}',
@@ -43,10 +44,10 @@ const CSS = [
   '.en-root[data-en="responding"] .en-cross{opacity:.95;filter:blur(34px)}',
   '.en-root[data-en="ready"] .en-cross{opacity:.85}',
   '.en-fish{position:absolute;left:50%;bottom:7%;width:0;height:0;display:none}',
-  '.en-whale-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:#cdd9e6}',
+  '.en-whale-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:#1e2c38}',
   '.en-root[data-whale="fallback"] .en-fish{display:block}',
-  '.en-whale{display:grid;grid-template-columns:repeat(9,6px);grid-auto-rows:6px;color:#e6f6ff;opacity:.85;',
-  'filter:drop-shadow(0 0 12px rgba(0,229,212,.4));translate:-50% 0}',
+  '.en-whale{display:grid;grid-template-columns:repeat(9,6px);grid-auto-rows:6px;color:#22313f;opacity:.8;',
+  'translate:-50% 0}',
   '.en-whale i{display:block;width:6px;height:6px}',
   '.en-whale i.b{background:currentColor}',
   '.en-whale i.e{background:#04121c}',
@@ -63,7 +64,12 @@ const CSS = [
   '.en-splash i:nth-child(1){--dx:-14px;animation-delay:0s}',
   '.en-splash i:nth-child(2){--dx:0px;animation-delay:.06s}',
   '.en-splash i:nth-child(3){--dx:14px;animation-delay:.12s}',
-  '.en-root[data-en-mode="balanced"] .en-layer{filter:blur(44px);opacity:.42}',
+    'body[data-ds-dark-theme] .en-root{background:radial-gradient(120% 90% at 15% 8%,#1a0f2c 0%,transparent 55%),radial-gradient(120% 100% at 88% 12%,#04222f 0%,transparent 62%),#05060a}',
+  'body[data-ds-dark-theme] .en-layer{mix-blend-mode:screen;opacity:.5}',
+  'body[data-ds-dark-theme] .en-cross{mix-blend-mode:screen;opacity:.55}',
+  'body[data-ds-dark-theme] .en-whale-canvas{color:#cdd9e6}',
+  'body[data-ds-dark-theme] .en-whale{color:#e6f6ff;filter:drop-shadow(0 0 12px rgba(0,229,212,.4))}',
+'.en-root[data-en-mode="balanced"] .en-layer{filter:blur(44px);opacity:.42}',
   '.en-root[data-en-mode="balanced"] .en-cross{filter:blur(40px)}',
   '.en-root[data-en-mode="low"] .en-layer,.en-root[data-en-mode="low"] .en-cross{animation:none;filter:blur(40px);opacity:.34}',
   '.en-root[data-en-mode="low"] .en-cross{opacity:.3}',
@@ -331,14 +337,14 @@ function createSurface(doc, win, container, ctx) {
 
   function leap() {
     if (destroyed) return
-    if (whaleFx && !motionOff && mode !== 'low') {
-      whaleFx.play()
-      return
-    }
-    if (mode === 'low' || motionOff) {
-      // 低端/无障碍路径不做位移，只闪一下，保证「回答落定」有可感知反馈。
+    if (!readWhale(win) || motionOff || mode === 'low') {
+      // 关掉动画 / 无障碍 / 省电：不做位移，只闪一下，保证「回答落定」仍可感知。
       root.setAttribute('data-en', 'ready')
       win.setTimeout(() => safe(() => root.setAttribute('data-en', 'idle')), 620)
+      return
+    }
+    if (whaleFx) {
+      whaleFx.play()
       return
     }
     if (leapTimer) win.clearTimeout(leapTimer)
@@ -436,27 +442,58 @@ const PANEL_ID = 'dsh-energy-panel'
 const BUTTON_ID = 'dsh-energy-button'
 const PANEL_STYLE_ID = 'dsh-energy-panel-css'
 
+const PANEL_ICON =
+  '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">' +
+  '<path d="M12 2.4l1.95 6.15 6.15 1.95-6.15 1.95L12 18.6l-1.95-6.15L3.9 10.5l6.15-1.95L12 2.4z" fill="currentColor"/>' +
+  '<circle cx="18.6" cy="18.6" r="2.2" fill="currentColor" opacity=".55"/></svg>'
+
+const PANEL_VARS_LIGHT =
+  '--enp-fg:#22303c;--enp-fg-dim:#5d6d7c;--enp-bg:rgba(251,251,248,.92);' +
+  '--enp-border:rgba(25,45,65,.16);--enp-line:rgba(25,45,65,.1);--enp-chip:rgba(20,50,90,.06);' +
+  '--enp-accent:#2f6df6;--enp-shadow:0 18px 50px rgba(20,35,55,.18)'
+const PANEL_VARS_DARK =
+  '--enp-fg:#dbe7f2;--enp-fg-dim:#8ea6bd;--enp-bg:rgba(9,12,16,.94);' +
+  '--enp-border:rgba(140,185,235,.24);--enp-line:rgba(140,185,235,.14);--enp-chip:rgba(120,190,255,.12);' +
+  '--enp-accent:#7fc4ff;--enp-shadow:0 18px 50px rgba(0,0,0,.5)'
+
+// 面板与按钮都用 CSS 变量取色，浅/深色由 DSH 的 body[data-ds-dark-theme] 决定。
 const PANEL_CSS = [
+  '#dsh-energy-button,#dsh-energy-panel{' + PANEL_VARS_LIGHT + '}',
+  'body[data-ds-dark-theme] #dsh-energy-button,body[data-ds-dark-theme] #dsh-energy-panel{' + PANEL_VARS_DARK + '}',
   '#dsh-energy-button{position:fixed;right:20px;bottom:20px;width:26px;height:26px;border-radius:999px;',
-  'border:1px solid rgba(150,200,255,.32);background:rgba(12,15,20,.86);color:#cfe7ff;font:600 12px/1 ui-sans-serif,system-ui;',
-  'cursor:pointer;z-index:6002;display:grid;place-items:center;backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(0,0,0,.35)}',
-  '#dsh-energy-button:hover{border-color:rgba(190,225,255,.6);color:#fff}',
-  '#dsh-energy-panel{position:fixed;right:20px;bottom:56px;width:268px;padding:14px 14px 12px;border-radius:14px;',
-  'border:1px solid rgba(140,185,235,.24);background:rgba(9,12,16,.94);color:#dbe7f2;',
-  'font:12.5px/1.6 ui-sans-serif,system-ui;z-index:6002;display:none;backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.5)}',
+  'border:1px solid var(--enp-border);background:var(--enp-bg);color:var(--enp-fg);cursor:pointer;z-index:6002;',
+  'display:grid;place-items:center;backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(0,0,0,.18);',
+  'transition:transform .16s ease,border-color .16s ease}',
+  '#dsh-energy-button:hover{transform:translateY(-1px);border-color:var(--enp-accent)}',
+  '#dsh-energy-button svg{display:block;pointer-events:none}',
+  '#dsh-energy-panel{position:fixed;right:20px;bottom:56px;width:290px;max-height:74vh;overflow:auto;padding:14px;',
+  'border-radius:14px;border:1px solid var(--enp-border);background:var(--enp-bg);color:var(--enp-fg);',
+  'font:12.5px/1.6 ui-sans-serif,system-ui;z-index:6002;display:none;backdrop-filter:blur(14px);box-shadow:var(--enp-shadow)}',
   '#dsh-energy-panel.open{display:block}',
-  '#dsh-energy-panel .en-p-title{display:flex;align-items:center;justify-content:space-between;font-weight:600;color:#f2f6fb}',
-  '#dsh-energy-panel .en-p-title small{font-weight:400;color:#8ea6bd}',
-  '#dsh-energy-panel .en-p-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}',
+  '#dsh-energy-panel .en-p-title{display:flex;align-items:center;justify-content:space-between;font-weight:600}',
+  '#dsh-energy-panel .en-p-title small{font-weight:400;color:var(--enp-fg-dim)}',
+  '#dsh-energy-panel .en-p-sec{margin:12px 0 2px;padding-top:10px;border-top:1px solid var(--enp-line);',
+  'font-size:11px;color:var(--enp-fg-dim);letter-spacing:.04em}',
+  '#dsh-energy-panel .en-p-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px}',
+  '#dsh-energy-panel .en-p-lab{color:var(--enp-fg)}',
   '#dsh-energy-panel .en-p-seg{display:flex;gap:4px}',
-  '#dsh-energy-panel .en-p-seg button{padding:3px 8px;border-radius:7px;border:1px solid rgba(150,190,230,.24);',
-  'background:transparent;color:#b9cddf;font:12px/1.4 inherit;cursor:pointer}',
-  '#dsh-energy-panel .en-p-seg button.on{background:rgba(120,190,255,.18);border-color:rgba(160,215,255,.5);color:#eaf5ff}',
-  '#dsh-energy-panel .en-p-act{padding:4px 10px;border-radius:8px;border:1px solid rgba(150,190,230,.26);',
-  'background:rgba(255,255,255,.04);color:#dbe7f2;font:12px/1.4 inherit;cursor:pointer}',
-  '#dsh-energy-panel .en-p-act:hover{background:rgba(120,190,255,.16)}',
-  '#dsh-energy-panel .en-p-note{margin-top:10px;color:#8ea6bd;font-size:11.5px;line-height:1.55}',
-  '#dsh-energy-panel .en-p-state{margin-top:8px;color:#7f97ad;font-size:11.5px;word-break:break-all}',
+  '#dsh-energy-panel .en-p-seg button{padding:3px 9px;border-radius:7px;border:1px solid var(--enp-border);',
+  'background:transparent;color:var(--enp-fg);font:12px/1.4 inherit;cursor:pointer}',
+  '#dsh-energy-panel .en-p-seg button.on{background:var(--enp-chip);border-color:var(--enp-accent);color:var(--enp-fg)}',
+  '#dsh-energy-panel input[type=range]{width:150px;height:3px;margin:0;-webkit-appearance:none;appearance:none;',
+  'background:var(--enp-line);border-radius:3px;accent-color:var(--enp-accent);cursor:pointer}',
+  '#dsh-energy-panel input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;',
+  'border-radius:50%;background:var(--enp-accent);border:2px solid var(--enp-bg);box-shadow:0 1px 4px rgba(0,0,0,.25)}',
+  '#dsh-energy-panel .en-p-val{min-width:30px;text-align:right;color:var(--enp-fg-dim);font-variant-numeric:tabular-nums}',
+  '#dsh-energy-panel .en-p-toggle{padding:3px 10px;border-radius:999px;border:1px solid var(--enp-border);',
+  'background:transparent;color:var(--enp-fg-dim);font:12px/1.4 inherit;cursor:pointer}',
+  '#dsh-energy-panel .en-p-toggle.on{background:var(--enp-chip);border-color:var(--enp-accent);color:var(--enp-fg)}',
+  '#dsh-energy-panel .en-p-act{padding:4px 10px;border-radius:8px;border:1px solid var(--enp-border);',
+  'background:transparent;color:var(--enp-fg);font:12px/1.4 inherit;cursor:pointer}',
+  '#dsh-energy-panel .en-p-act:hover{background:var(--enp-chip)}',
+  '#dsh-energy-panel .en-p-actions{display:flex;gap:8px;margin-top:10px}',
+  '#dsh-energy-panel .en-p-note{margin-top:10px;color:var(--enp-fg-dim);font-size:11.5px;line-height:1.55}',
+  '#dsh-energy-panel .en-p-state{margin-top:8px;color:var(--enp-fg-dim);font-size:11.5px;word-break:break-all}',
 ].join('')
 
 function ensurePanelStyle(doc) {
@@ -470,9 +507,14 @@ function ensurePanelStyle(doc) {
 }
 
 const MODE_LABELS = { full: '完整', balanced: '均衡', low: '省电' }
+const MODE_HINTS = {
+  full: '全部图层与动效，桌面独显推荐',
+  balanced: '降帧、合并图层，笔记本可用',
+  low: '静态渐变，只在思考时动一下',
+}
 
 /**
- * 和海洋皮肤同一位置的浮动设置按钮：切省电档、手动跃一次、看挂载现场。
+ * 和海洋皮肤同一位置的浮动设置按钮：切档、调浓淡、开关鲸鱼、取证。
  * 开关不在这里硬切挂载（会被管理器的生命周期覆盖），只做「停用并刷新」。
  */
 function createPanel(doc, win, api) {
@@ -484,10 +526,12 @@ function createPanel(doc, win, api) {
     button.id = BUTTON_ID
     button.type = 'button'
     button.title = '能量皮肤设置'
-    button.textContent = '能'
+    button.innerHTML = PANEL_ICON
 
     const panel = doc.createElement('div')
     panel.id = PANEL_ID
+    panel.setAttribute('role', 'dialog')
+    panel.setAttribute('aria-label', '能量皮肤设置')
 
     const title = doc.createElement('div')
     title.className = 'en-p-title'
@@ -502,6 +546,7 @@ function createPanel(doc, win, api) {
     const modeRow = doc.createElement('div')
     modeRow.className = 'en-p-row'
     const modeLabel = doc.createElement('span')
+    modeLabel.className = 'en-p-lab'
     modeLabel.textContent = '省电档'
     const seg = doc.createElement('div')
     seg.className = 'en-p-seg'
@@ -510,6 +555,7 @@ function createPanel(doc, win, api) {
       const b = doc.createElement('button')
       b.type = 'button'
       b.textContent = MODE_LABELS[mode]
+      b.title = MODE_HINTS[mode]
       b.addEventListener('click', () => api.setMode(mode))
       seg.appendChild(b)
       modeButtons[mode] = b
@@ -518,37 +564,99 @@ function createPanel(doc, win, api) {
     modeRow.appendChild(seg)
     panel.appendChild(modeRow)
 
+    const hint = doc.createElement('div')
+    hint.className = 'en-p-note'
+    hint.style.marginTop = '6px'
+    panel.appendChild(hint)
+
     const tintRow = doc.createElement('div')
     tintRow.className = 'en-p-row'
     const tintLabel = doc.createElement('span')
+    tintLabel.className = 'en-p-lab'
     tintLabel.textContent = '界面浓淡'
+    const tintWrap = doc.createElement('div')
+    tintWrap.style.display = 'flex'
+    tintWrap.style.alignItems = 'center'
+    tintWrap.style.gap = '8px'
     const tintInput = doc.createElement('input')
     tintInput.type = 'range'
-    tintInput.min = '35'
-    tintInput.max = '95'
+    tintInput.min = '5'
+    tintInput.max = '100'
     tintInput.step = '1'
     tintInput.value = String(api.getTint())
-    tintInput.setAttribute('style', 'width:128px;accent-color:#7fc4ff')
-    tintInput.addEventListener('input', () => api.setTint(Number(tintInput.value)))
+    tintInput.setAttribute('aria-label', '界面浓淡')
+    const tintVal = doc.createElement('span')
+    tintVal.className = 'en-p-val'
+    tintVal.textContent = String(api.getTint())
+    tintInput.addEventListener('input', () => {
+      const v = Number(tintInput.value)
+      tintVal.textContent = String(v)
+      api.setTint(v)
+    })
+    tintWrap.appendChild(tintInput)
+    tintWrap.appendChild(tintVal)
     tintRow.appendChild(tintLabel)
-    tintRow.appendChild(tintInput)
+    tintRow.appendChild(tintWrap)
     panel.appendChild(tintRow)
 
-    const actionRow = doc.createElement('div')
-    actionRow.className = 'en-p-row'
+    const tsec = doc.createElement('div')
+    tsec.className = 'en-p-sec'
+    tsec.textContent = '鲸鱼跃出'
+    panel.appendChild(tsec)
+
+    const whaleRow = doc.createElement('div')
+    whaleRow.className = 'en-p-row'
+    const whaleLabel = doc.createElement('span')
+    whaleLabel.className = 'en-p-lab'
+    whaleLabel.textContent = '空态/落定时跃出'
+    const whaleToggle = doc.createElement('button')
+    whaleToggle.type = 'button'
+    whaleToggle.className = 'en-p-toggle'
+    whaleToggle.addEventListener('click', () => api.setWhale(!api.getWhale()))
+    whaleRow.appendChild(whaleLabel)
+    whaleRow.appendChild(whaleToggle)
+    panel.appendChild(whaleRow)
+
+    const leapRow = doc.createElement('div')
+    leapRow.className = 'en-p-actions'
     const leapButton = doc.createElement('button')
     leapButton.type = 'button'
     leapButton.className = 'en-p-act'
     leapButton.textContent = '跃一次'
     leapButton.addEventListener('click', () => api.leap())
+    const resetButton = doc.createElement('button')
+    resetButton.type = 'button'
+    resetButton.className = 'en-p-act'
+    resetButton.textContent = '恢复默认'
+    resetButton.addEventListener('click', () => api.reset())
+    leapRow.appendChild(leapButton)
+    leapRow.appendChild(resetButton)
+    panel.appendChild(leapRow)
+
+    const asec = doc.createElement('div')
+    asec.className = 'en-p-sec'
+    asec.textContent = '运行'
+    panel.appendChild(asec)
+
+    const themeRow = doc.createElement('div')
+    themeRow.className = 'en-p-row'
+    const themeLabel = doc.createElement('span')
+    themeLabel.className = 'en-p-lab'
+    themeLabel.textContent = '配色'
+    const themeVal = doc.createElement('span')
+    themeVal.className = 'en-p-note'
+    themeVal.style.marginTop = '0'
+    themeRow.appendChild(themeLabel)
+    themeRow.appendChild(themeVal)
+    panel.appendChild(themeRow)
+
     const offButton = doc.createElement('button')
     offButton.type = 'button'
     offButton.className = 'en-p-act'
     offButton.textContent = '停用并刷新'
+    offButton.style.marginTop = '10px'
     offButton.addEventListener('click', () => api.disable())
-    actionRow.appendChild(leapButton)
-    actionRow.appendChild(offButton)
-    panel.appendChild(actionRow)
+    panel.appendChild(offButton)
 
     const state = doc.createElement('div')
     state.className = 'en-p-state'
@@ -571,8 +679,14 @@ function createPanel(doc, win, api) {
       for (const key of Object.keys(modeButtons)) {
         modeButtons[key].classList.toggle('on', key === mode)
       }
-      const info = api.state()
-      state.textContent = info
+      hint.textContent = MODE_HINTS[mode] || ''
+      whaleToggle.classList.toggle('on', api.getWhale())
+      whaleToggle.textContent = api.getWhale() ? '开启' : '关闭'
+      themeVal.textContent = api.theme()
+      const tint = api.getTint()
+      tintInput.value = String(tint)
+      tintVal.textContent = String(tint)
+      state.textContent = api.state()
     }
 
     safe(() => doc.body.appendChild(button))
@@ -591,7 +705,7 @@ function createPanel(doc, win, api) {
 }
 
 function surfaceCss(tint) {
-  const darkA = Math.min(0.95, Math.max(0.35, tint / 100))
+  const darkA = Math.min(0.98, Math.max(0.05, tint / 100))
   const lightA = Math.min(0.96, 0.5 + darkA * 0.45)
   const dark = `rgba(9, 11, 14, ${darkA.toFixed(2)})`
   const darkSoft = `rgba(12, 15, 19, ${Math.min(0.97, darkA + 0.02).toFixed(2)})`
@@ -660,10 +774,17 @@ function ensureSurface(doc, tint) {
   })
 }
 
+function readWhale(win) {
+  return safe(() => {
+    const raw = win.localStorage.getItem(WHALE_KEY)
+    return raw !== '0' && raw !== 'off' && raw !== 'false'
+  }, true)
+}
+
 function readTint(win) {
   return safe(() => {
     const raw = Number(win.localStorage.getItem(TINT_KEY))
-    return Number.isFinite(raw) && raw >= 35 && raw <= 95 ? raw : 72
+    return Number.isFinite(raw) && raw >= 5 && raw <= 100 ? raw : 72
   }, 72)
 }
 
@@ -698,6 +819,21 @@ function createAdapter(doc, win) {
         },
         leap: () => safe(() => surface.leap()),
         getTint: () => readTint(win),
+        getWhale: () => readWhale(win),
+        setWhale(on) {
+          safe(() => win.localStorage.setItem(WHALE_KEY, on ? '1' : '0'))
+          if (panel) panel.refresh()
+        },
+        reset() {
+          safe(() => win.localStorage.setItem(TINT_KEY, '72'))
+          safe(() => win.localStorage.setItem(WHALE_KEY, '1'))
+          ensureSurface(doc, 72)
+          if (panel) panel.refresh()
+        },
+        theme: () => {
+          const dark = safe(() => doc.body.hasAttribute('data-ds-dark-theme'), false)
+          return dark ? '跟随系统 · 深色' : '跟随系统 · 浅色'
+        },
         setTint(v) {
           safe(() => win.localStorage.setItem(TINT_KEY, String(v)))
           ensureSurface(doc, v)
