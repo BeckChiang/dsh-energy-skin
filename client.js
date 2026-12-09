@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.7.0'
+const SKIN_VERSION = '0.7.1'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -83,17 +83,17 @@ const CSS = [
   '.en-sel{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;pointer-events:none;background:rgba(47,109,246,.3);box-shadow:inset 4px 0 0 rgba(47,109,246,.9),0 0 0 1px rgba(47,109,246,.28);',
   'background:color-mix(in srgb,var(--en-b) 15%,transparent);opacity:0;transition:opacity .18s ease}',
   '.en-sel.on{opacity:calc(1 * var(--en-ui,1))}',
-  '.en-frame{position:absolute;pointer-events:none;border-radius:26px;opacity:calc(var(--en-frame-a,.9) * var(--en-i,1));transition:left .16s ease,top .16s ease,width .16s ease,height .16s ease;',
+  '.en-frame{position:absolute;pointer-events:none;border-radius:26px;opacity:calc(var(--en-frame-a,.9) * var(--en-i,1));transition:opacity .3s ease;',
   'background:var(--en-frame-fill,rgba(255,255,255,.62));border:2px solid var(--en-frame-line,rgba(47,109,246,.5));',
   'box-shadow:0 12px 30px -20px rgba(20,40,90,.5),0 0 calc(6px + 10px * var(--en-speed,0)) rgba(47,109,246,calc(.10 + .16 * var(--en-speed,0))),inset 0 1px 0 rgba(255,255,255,.55)}',
   'body[data-ds-dark-theme] .en-frame{--en-frame-fill:rgba(14,16,22,.62);--en-frame-line:rgba(110,160,255,.5);',
   'box-shadow:0 12px 30px -20px rgba(0,0,0,.85),0 0 calc(6px + 10px * var(--en-speed,0)) rgba(90,150,255,calc(.12 + .18 * var(--en-speed,0))),inset 0 1px 0 rgba(255,255,255,.1)}',
-  '.en-ring{position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s ease;',
-  'background:conic-gradient(from 0deg,transparent 0 58%,var(--en-a) 72%,var(--en-b) 84%,var(--en-c) 93%,transparent 100%);',
-  '-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));',
-  'mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px))}',
-  '.en-frame[data-en-state="working"] .en-ring{opacity:calc(.55 + .4 * var(--en-speed,0));animation:en-ring-spin calc(3.2s / (0.35 + var(--en-speed,0))) linear infinite}',
-  '@keyframes en-ring-spin{to{transform:rotate(360deg)}}',
+  '.en-ring{position:absolute;left:0;top:-1px;height:3px;width:38%;border-radius:4px;pointer-events:none;opacity:0;',
+  'transition:opacity .3s ease;background:linear-gradient(90deg,transparent,var(--en-a),var(--en-b),var(--en-c),transparent);filter:blur(.4px)}',
+  '.en-frame[data-en-state="working"] .en-ring{opacity:1;animation:en-ring-run calc(1.7s / (0.4 + var(--en-speed,0))) linear infinite}',
+  '.en-frame[data-en-state="working"]{animation:en-frame-breathe 2.4s ease-in-out infinite}',
+  '@keyframes en-ring-run{0%{transform:translateX(-30%)}100%{transform:translateX(260%)}}',
+  '@keyframes en-frame-breathe{0%,100%{opacity:calc(var(--en-frame-a,.9) * var(--en-i,1))}50%{opacity:calc(var(--en-frame-a,.9) * var(--en-i,1) * 1.06)}}',
   'box-shadow:0 0 70px 16px color-mix(in srgb,var(--en-c) 20%,transparent),0 0 120px 30px color-mix(in srgb,var(--en-b) 12%,transparent)}',
   '.en-frame::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;',
   'background:linear-gradient(120deg,color-mix(in srgb,var(--en-a) 55%,transparent),color-mix(in srgb,var(--en-b) 35%,transparent) 45%,color-mix(in srgb,var(--en-c) 60%,transparent));',
@@ -804,6 +804,13 @@ function attachRegions(doc, win, root) {
   }
 
   measure()
+  const onKey = () => {
+    measure()
+    safe(() => win.setTimeout(measure, 40))
+    safe(() => win.setTimeout(measure, 120))
+  }
+  safe(() => doc.addEventListener('keydown', onKey, true))
+  safe(() => doc.addEventListener('keyup', onKey, true))
   safe(() => doc.addEventListener('input', onScroll, true))
   safe(() => doc.addEventListener('pointermove', onMove, true))
   safe(() => win.addEventListener('resize', onScroll))
@@ -817,6 +824,8 @@ function attachRegions(doc, win, root) {
       if (poll) safe(() => win.clearInterval(poll))
       if (timer) safe(() => win.clearTimeout(timer))
       safe(() => doc.removeEventListener('input', onScroll, true))
+      safe(() => doc.removeEventListener('keydown', onKey, true))
+      safe(() => doc.removeEventListener('keyup', onKey, true))
       safe(() => doc.removeEventListener('pointermove', onMove, true))
       safe(() => win.removeEventListener('resize', onScroll))
       safe(() => win.removeEventListener('scroll', onScroll, true))
@@ -1096,11 +1105,31 @@ function attachParticles(doc, win, root) {
         life: 0.55 + Math.random() * 0.5,
         max: 0.55 + Math.random() * 0.5,
         size: (1.6 + Math.random() * 3.2) * (0.8 + burn * 0.3),
-        rot: Math.random() * Math.PI,
-        spin: (Math.random() - 0.5) * 10,
+        rot: Math.atan2(Math.sin(a) * sp, Math.cos(a) * sp),
+        spin: (Math.random() - 0.5) * 2.2,
+        ci: (Math.random() * 3) | 0,
         w, h,
       })
     }
+  }
+
+  let sprites = null
+  function spriteAt(i, col) {
+    if (!sprites) sprites = [null, null, null]
+    if (sprites[i]) return sprites[i]
+    const c = doc.createElement('canvas')
+    c.width = 64
+    c.height = 64
+    const g = safe(() => c.getContext('2d'), null)
+    if (!g) return null
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+    grad.addColorStop(0, col[i % col.length])
+    grad.addColorStop(0.45, col[i % col.length] + 'aa')
+    grad.addColorStop(1, col[i % col.length] + '00')
+    g.fillStyle = grad
+    g.fillRect(0, 0, 64, 64)
+    sprites[i] = c
+    return c
   }
 
   function loop(ts) {
@@ -1131,13 +1160,17 @@ function attachParticles(doc, win, root) {
         b.rot += b.spin * dt
         const k = b.life / b.max
         const size = b.size * (0.35 + 0.65 * k)
-        ctx.save()
-        ctx.globalAlpha = k * 0.85
-        ctx.translate(b.x, b.y)
-        ctx.rotate(b.rot)
-        ctx.fillStyle = col[(i + ((b.size * 10) | 0)) % col.length]
-        ctx.fillRect(-size / 2, -size / 2, size, size * 0.72)
-        ctx.restore()
+        const sprite = spriteAt(b.ci, col)
+        if (sprite) {
+          ctx.save()
+          ctx.globalCompositeOperation = 'lighter'
+          ctx.globalAlpha = k * 0.72
+          ctx.translate(b.x, b.y)
+          ctx.rotate(b.rot)
+          ctx.scale(1.55, 0.9)
+          ctx.drawImage(sprite, -size * 1.6, -size * 1.6, size * 3.2, size * 3.2)
+          ctx.restore()
+        }
       }
       if (glow > 0.01) {
         glow = Math.max(0, glow - dt * 1.6)
@@ -1206,6 +1239,7 @@ function attachParticles(doc, win, root) {
       if (raf) safe(() => win.cancelAnimationFrame(raf))
       raf = 0
       bits.length = 0
+      sprites = null
       if (canvas && canvas.parentNode) safe(() => canvas.parentNode.removeChild(canvas))
       canvas = null
       ctx = null
