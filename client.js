@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.6.0'
+const SKIN_VERSION = '0.6.1'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -41,6 +41,11 @@ const CSS = [
   '.en-root[data-en-theme="dark"],body[data-ds-dark-theme] .en-root:not([data-en-theme="light"]){--en-a:#ff2d55;--en-b:#2a5cff;--en-c:#00e8d4;--en-d:#8b5cf6;--en-fish:#dbe7f4;',
   'background:radial-gradient(120% 92% at 10% 4%,rgba(120,20,60,.72) 0%,rgba(120,20,60,0) 55%),radial-gradient(115% 95% at 92% 8%,rgba(4,60,90,.85) 0%,rgba(4,60,90,0) 60%),radial-gradient(95% 85% at 74% 94%,rgba(18,20,80,.9) 0%,rgba(18,20,80,0) 70%),#05060b}',
 
+  // 主光团改由 canvas 画（降采样 1/2.6 拉伸），CSS 只留一张静态底图。
+  '.en-flow{position:absolute;inset:0;width:100%;height:100%;opacity:calc(var(--en-i,1));will-change:translate;',
+  'translate:calc(var(--en-mx,0) * var(--en-depth,1) * 8px) calc(var(--en-my,0) * var(--en-depth,1) * 8px)}',
+  '.en-flow[data-fx="off"]{display:none}',
+
   // 四层漂移光：只有 transform/opacity。
   '.en-layer{position:absolute;inset:-14%;opacity:calc(.85 * var(--en-i,1) * var(--en-lights,1));will-change:transform;transform:translate3d(0,0,0);contain:paint}',
   '.en-layer.a{background:radial-gradient(46% 40% at 30% 32%,var(--en-a) 0%,color-mix(in srgb,var(--en-a) 45%,transparent) 38%,transparent 78%);',
@@ -53,9 +58,9 @@ const CSS = [
   'animation:en-drift-d var(--en-dur-d,37s) ease-in-out infinite;translate:calc(var(--en-mx,0) * var(--en-depth,1) * -22px) calc(var(--en-my,0) * var(--en-depth,1) * -22px)}',
 
   // 旋转光带：用宽过渡 conic，不加模糊。
-  '.en-sheen{position:absolute;inset:-20%;opacity:calc(.5 * var(--en-i,1) * var(--en-sheen,1));contain:paint;will-change:transform;',
+  '.en-sheen{position:absolute;inset:-20%;opacity:calc(.28 * var(--en-i,1) * var(--en-sheen,1));contain:paint;',
   'background:conic-gradient(from 210deg at 50% 50%,transparent 0deg,var(--en-b) 40deg,transparent 88deg,transparent 180deg,var(--en-a) 220deg,transparent 270deg);',
-  'mask-image:radial-gradient(62% 58% at 50% 50%,transparent 30%,#000 62%,transparent 92%);animation:en-sheen var(--en-dur-sheen,34s) linear infinite}',
+  'mask-image:radial-gradient(62% 58% at 50% 50%,transparent 30%,#000 62%,transparent 92%)}',
 
   // 细点阵：跟鼠标做反向视差，回答落定时脉冲一次。
   '.en-dots{position:absolute;inset:0;opacity:calc(.75 * var(--en-i,1) * var(--en-dots,1));',
@@ -140,8 +145,8 @@ const CSS = [
   'transition:width .25s ease,height .25s ease,opacity .25s ease}',
 
   // 输入框光晕：fixed 环形，盖在内容之上但 pointer-events:none，看得见也点得动。
-  '.en-aura{position:fixed;pointer-events:none;z-index:3;border-radius:18px;',
-  'box-shadow:0 0 0 1px color-mix(in srgb,var(--en-b) 46%,transparent),0 0 30px 6px color-mix(in srgb,var(--en-b) 38%,transparent),0 0 84px 20px color-mix(in srgb,var(--en-c) 32%,transparent);',
+  '.en-aura{position:fixed;pointer-events:none;z-index:3;border-radius:26px;',
+  'box-shadow:0 0 26px 8px color-mix(in srgb,var(--en-b) 42%,transparent),0 0 88px 26px color-mix(in srgb,var(--en-c) 34%,transparent),inset 0 0 18px 2px color-mix(in srgb,var(--en-b) 22%,transparent);',
   'opacity:calc(.8 * var(--en-composer,0));transition:opacity .3s ease}',
   '.en-aura::before{content:"";position:absolute;left:6%;right:6%;top:-1px;height:2px;border-radius:2px;',
   'background:linear-gradient(90deg,transparent,var(--en-a),var(--en-c),var(--en-b),transparent);opacity:.9}',
@@ -152,8 +157,8 @@ const CSS = [
 
   // 鼠标经过侧栏/列表时的 Google 式状态层（8% hover / 12% selected 的口径，圆角胶囊）。
   'html[data-en-ui="on"] :where(aside,nav,[role="navigation"],[class*="sidebar"]) :is(a,button,[role="option"],[role="menuitem"],[role="tab"],[class*="item"],li):hover{',
-  'background-color:rgba(47,109,246,.09) !important;border-radius:10px;transition:background-color .18s ease,color .18s ease}',
-  'body[data-ds-dark-theme] html[data-en-ui="on"] :where(aside,nav) :is(a,button,[role="option"],[role="menuitem"],li):hover{background-color:rgba(120,160,255,.14) !important}',
+  'background-color:rgba(47,109,246,.18) !important;box-shadow:inset 3px 0 0 rgba(47,109,246,.55);border-radius:10px;transition:background-color .18s ease,color .18s ease}',
+  'body[data-ds-dark-theme] html[data-en-ui="on"] :where(aside,nav) :is(a,button,[role="option"],[role="menuitem"],li):hover{background-color:rgba(130,170,255,.22) !important;box-shadow:inset 3px 0 0 rgba(130,170,255,.7)}',
   'html[data-en-ui="on"] :is([aria-selected="true"],[data-selected="true"]){background-color:rgba(47,109,246,.14) !important}',
 
   // 档位。
@@ -404,11 +409,10 @@ function createSurface(doc, win, container, ctx) {
   base.setAttribute('class', 'en-base')
   root.appendChild(base)
 
-  for (const name of ['a', 'b', 'c', 'd']) {
-    const layer = doc.createElement('div')
-    layer.setAttribute('class', 'en-layer ' + name)
-    root.appendChild(layer)
-  }
+  const flow = doc.createElement('canvas')
+  flow.setAttribute('class', 'en-flow')
+  flow.setAttribute('aria-hidden', 'true')
+  root.appendChild(flow)
 
   const sheen = doc.createElement('div')
   sheen.setAttribute('class', 'en-sheen')
@@ -452,6 +456,8 @@ function createSurface(doc, win, container, ctx) {
   canvas.className = 'en-whale-canvas'
   canvas.setAttribute('aria-hidden', 'true')
   root.appendChild(canvas)
+  const flowFx = attachFlow(doc, win, root, flow)
+  safe(() => flowFx.ensure())
   const shoal = attachShoal(doc, win, root)
   safe(() => shoal.ensure())
   const whaleFx = attachWhale(doc, win, canvas, WHALE_ATLAS_URL, () => {
@@ -608,6 +614,7 @@ function createSurface(doc, win, container, ctx) {
       safe(() => doc.removeEventListener('visibilitychange', onVisibility))
       if (whaleFx) safe(() => whaleFx.dispose())
       safe(() => shoal.destroy())
+      safe(() => flowFx.destroy())
       if (leapTimer) safe(() => win.clearTimeout(leapTimer))
       safe(() => {
         if (root.parentNode) root.parentNode.removeChild(root)
@@ -624,14 +631,11 @@ function createSurface(doc, win, container, ctx) {
 function attachRegions(doc, win, root) {
   const band = doc.createElement('div')
   band.setAttribute('class', 'en-band')
-  const frame = doc.createElement('div')
-  frame.setAttribute('class', 'en-frame')
   const sel = doc.createElement('div')
   sel.setAttribute('class', 'en-sel')
   const hl = doc.createElement('div')
   hl.setAttribute('class', 'en-hl')
   root.appendChild(band)
-  root.appendChild(frame)
   root.appendChild(sel)
   root.appendChild(hl)
 
@@ -776,6 +780,104 @@ function attachLens(doc, win) {
  * 鱼群：画的不是点阵，是一群小三角鱼——慢慢游，被你吸引，鲸跃时四散再聚拢。
  * 开销：一张 canvas、30fps、56 条路径；省电档 / 隐藏页 / 强度 0 时整帧跳过。
  */
+/**
+ * 主光团：一张降采样 canvas（1/2.6 分辨率，CSS 拉伸）画 6 团柔光，20fps。
+ * 之前 4 个全屏 CSS 图层各带一条 transform 动画 + 巨大渐变纹理，iGPU 上接近全屏合成；
+ * 现在只有这一张纹理在动，GPU 显存与合成面积都降一个数量级。
+ */
+function attachFlow(doc, win, root, given) {
+  let canvas = null
+  let ctx = null
+  let timer = 0
+  let destroyed = false
+  let t = 0
+  const blobs = []
+
+  const LIGHT = [
+    ['#ff9db6', '#ff5d7d', '#2f6df6', '#12c7d6', '#9b6cf6', '#7fb2ff'],
+    ['#ff6f8e', '#ff2d55', '#2a5cff', '#00e8d4', '#8b5cf6', '#3f7cff'],
+  ]
+
+  function fit() {
+    if (!canvas) return
+    const w = Math.max(320, Math.ceil((Number(safe(() => win.innerWidth, 0)) || 1280) / 2.6))
+    const h = Math.max(200, Math.ceil((Number(safe(() => win.innerHeight, 0)) || 800) / 2.6))
+    if (canvas.width !== w) canvas.width = w
+    if (canvas.height !== h) canvas.height = h
+    if (!blobs.length) {
+      for (let i = 0; i < 6; i += 1) {
+        blobs.push({
+          ax: 0.12 + (i % 3) * 0.34 + (i > 2 ? 0.06 : 0),
+          ay: 0.16 + Math.floor(i / 3) * 0.5,
+          r: 0.34 + (i % 2) * 0.1,
+          ph: (i * 1.7) % 6.28,
+          sp: 0.05 + (i % 3) * 0.017,
+          amp: 0.05 + (i % 3) * 0.02,
+        })
+      }
+    }
+  }
+
+  function tick() {
+    if (destroyed || !ctx) return
+    if (!canvas.width) fit()
+    if (root.getAttribute('data-en-anim') === 'off') return
+    const w = canvas.width
+    const h = canvas.height
+    if (!w || !h) return
+    const dark = Boolean(safe(() => doc.body && doc.body.hasAttribute('data-ds-dark-theme'), false))
+    const palette = LIGHT[dark ? 1 : 0]
+    ctx.clearRect(0, 0, w, h)
+    t += 0.05
+    for (let i = 0; i < blobs.length; i += 1) {
+      const b = blobs[i]
+      const x = (b.ax + Math.cos(t * b.sp + b.ph) * b.amp) * w
+      const y = (b.ay + Math.sin(t * b.sp * 1.3 + b.ph) * b.amp) * h
+      const r = b.r * Math.min(w, h) * (0.92 + Math.sin(t * 0.4 + b.ph) * 0.08)
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+      g.addColorStop(0, palette[i])
+      g.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.globalAlpha = dark ? 0.5 : 0.55
+      ctx.fillStyle = g
+      ctx.beginPath()
+      ctx.arc(x, y, r, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+  }
+
+  function ensure() {
+    if (destroyed) return
+    if (!canvas) {
+      canvas = given || doc.createElement('canvas')
+      if (!given) {
+        canvas.className = 'en-flow'
+        canvas.setAttribute('aria-hidden', 'true')
+        safe(() => root.appendChild(canvas))
+      }
+    }
+    ctx = safe(() => canvas.getContext('2d'), null)
+    fit()
+    if (!timer) timer = safe(() => win.setInterval(tick, 50), 0)
+  }
+
+  safe(() => win.addEventListener('resize', fit, { passive: true }))
+
+  return {
+    ensure,
+    destroy() {
+      destroyed = true
+      safe(() => win.removeEventListener('resize', fit))
+      safe(() => win.clearInterval(timer))
+      timer = 0
+      blobs.length = 0
+      if (canvas && canvas.parentNode) safe(() => canvas.parentNode.removeChild(canvas))
+      canvas = null
+      ctx = null
+    },
+  }
+}
+
 function attachShoal(doc, win, root) {
   let canvas = null
   let ctx = null
@@ -912,9 +1014,19 @@ function attachComposerAura(doc, win) {
   function composerRect() {
     const input = safe(() => doc.querySelector('textarea, [contenteditable="true"]'), null)
     if (!input || !input.getBoundingClientRect) return null
-    const rect = safe(() => input.getBoundingClientRect(), null)
-    if (!rect || !rect.width || rect.width < 160) return null
-    return rect
+    const base = safe(() => input.getBoundingClientRect(), null)
+    if (!base || !base.width || base.width < 160) return null
+    let node = input
+    let best = base
+    for (let depth = 0; depth < 6 && node && node.parentElement; depth += 1) {
+      node = node.parentElement
+      const rect = safe(() => node.getBoundingClientRect(), null)
+      if (!rect || !rect.width) continue
+      if (rect.width > base.width * 1.6 || rect.height > base.height * 3.4) break
+      const hasButtons = safe(() => node.querySelectorAll('button, [role="button"], [role="combobox"]').length, 0) || 0
+      if (hasButtons >= 2 && rect.height > base.height) best = rect
+    }
+    return best
   }
 
   function place() {
@@ -925,11 +1037,11 @@ function attachComposerAura(doc, win) {
       aura.style.opacity = '0'
       return
     }
-    const pad = 9
+    const pad = 10
     aura.style.left = (rect.left - pad) + 'px'
     aura.style.top = (rect.top - pad) + 'px'
     aura.style.width = (rect.width + pad * 2) + 'px'
-    aura.style.height = (rect.height + pad * 2) + 'px'
+    aura.style.height = (rect.height + pad * 2 + 4) + 'px'
     aura.style.opacity = ''
   }
 
@@ -1526,7 +1638,7 @@ const FX_DEFS = [
   { key: 'cross', group: '光效', label: '交叠高光', hint: '两团光交汇处混出的第三种颜色', kind: 'range', min: 0, max: 200, step: 10, def: 88, unit: '%' },
   { key: 'floats', group: '光效', label: '上浮光点', hint: '从底部上浮的小光点', kind: 'range', min: 0, max: 200, step: 10, def: 68, unit: '%' },
   { key: 'dots', group: '光效', label: '鱼群', hint: '小三角鱼群，会跟着指针游、鲸跃时散开', kind: 'range', min: 0, max: 200, step: 10, def: 70, unit: '%' },
-  { key: 'spot', group: '交互', label: '鼠标光点', hint: '跟随指针的一小团柔光', kind: 'range', min: 0, max: 200, step: 10, def: 45, unit: '%' },
+  { key: 'spot', group: '交互', label: '鼠标光点', hint: '跟随指针的一小团柔光（默认关，避免压字）', kind: 'range', min: 0, max: 200, step: 10, def: 0, unit: '%' },
   { key: 'hover', group: '交互', label: '鼠标联动', hint: '光团随指针反向偏移的强度', kind: 'range', min: 0, max: 200, step: 10, def: 60, unit: '%' },
   { key: 'hoverDepth', group: '交互', label: '联动距离', hint: '联动时最大位移像素', kind: 'range', min: 0, max: 120, step: 6, def: 34, unit: 'px' },
   { key: 'lens', group: '交互', label: '透镜强度', hint: '0 = 关闭；开启后是唯一开销明显的一项', kind: 'range', min: 0, max: 100, step: 10, def: 0, unit: '%' },

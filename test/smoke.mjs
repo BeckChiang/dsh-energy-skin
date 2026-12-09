@@ -235,10 +235,10 @@ async function scenarioStandalone() {
   check('独立模式挂了 stage', Boolean(stage))
   const root = stage && stage.children[0]
   check('独立模式有能量根节点', Boolean(root) && root.getAttribute('class') === 'en-root')
-  const layers = ['a', 'b', 'c', 'd'].map((k) => byClass(root, 'en-layer').filter((n) => String(n.getAttribute('class')).split(' ').indexOf(k) >= 0).length)
-  check('四层漂移光', root ? layers.every((n) => n === 1) : false, root ? layers.join(',') : 'no root')
+  const layers = byClass(root, 'en-flow').length
+  check('主光团 canvas', Boolean(root) && layers === 1, String(layers))
   check('光带/鱼群/双层交叠', root
-    ? byClass(root, 'en-sheen').length === 1 && byClass(root, 'en-shoal').length === 1 && byClass(root, 'en-cross').length === 2
+    ? byClass(root, 'en-sheen').length === 1 && byClass(root, 'en-shoal').length === 1 && byClass(root, 'en-cross').length === 2 && byClass(root, 'en-flow').length === 1
     : false)
   const fishNode = byClass(root, 'en-fish')[0]
   const canvasNode = byClass(root, 'en-whale-canvas')[0]
@@ -276,8 +276,8 @@ async function scenarioHost() {
   const root = stage.children[0]
   check('mount 铺出根节点', Boolean(root) && root.getAttribute('class') === 'en-root')
   check('mode=full 已生效', root.getAttribute('data-en-mode') === 'full')
-  check('默认效果全开', ['lights', 'sheen', 'dots', 'floats', 'cross', 'hover', 'spot', 'composer']
-    .every((k) => root.getAttribute('data-fx-' + k) === 'on'),
+  check('默认效果全开（光点默认关）', ['lights', 'sheen', 'dots', 'floats', 'cross', 'hover', 'composer']
+    .every((k) => root.getAttribute('data-fx-' + k) === 'on') && root.getAttribute('data-fx-spot') === 'off',
     ['lights', 'cross', 'composer'].map((k) => k + '=' + root.getAttribute('data-fx-' + k)).join(','))
 
   check('setMode(low) 生效', (handle.setMode('low'), root.getAttribute('data-en-mode') === 'low'))
