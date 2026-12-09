@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.7.5'
+const SKIN_VERSION = '0.8.0'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -43,11 +43,11 @@ const CSS = [
 
   // 四层漂移光：只有 transform/opacity。
   '.en-parallax{position:absolute;inset:0;translate:calc(var(--en-mx,0) * var(--en-depth,1) * 24px) calc(var(--en-my,0) * var(--en-depth,1) * 24px);contain:layout style}',
-  '.en-layer{position:absolute;inset:-14%;opacity:calc(.85 * var(--en-i,1) * var(--en-lights,1));will-change:transform;transform:translate3d(0,0,0);contain:paint}',
+  '.en-layer{position:absolute;inset:-8%;opacity:calc(.85 * var(--en-i,1) * var(--en-lights,1));transform:translate3d(0,0,0);contain:paint}',
   '.en-layer.a{background:radial-gradient(46% 40% at 30% 32%,var(--en-a) 0%,color-mix(in srgb,var(--en-a) 45%,transparent) 38%,transparent 78%);animation:en-drift-a var(--en-dur-a,20s) ease-in-out infinite}',
   '.en-layer.b{background:radial-gradient(48% 42% at 70% 54%,var(--en-b) 0%,color-mix(in srgb,var(--en-b) 45%,transparent) 40%,transparent 80%);animation:en-drift-b var(--en-dur-b,25s) ease-in-out infinite}',
-  '.en-layer.c{background:radial-gradient(34% 30% at 62% 14%,var(--en-d) 0%,transparent 76%);opacity:calc(.6 * var(--en-i,1) * var(--en-lights,1));animation:en-drift-a calc(var(--en-dur-a,20s) * 1.25) ease-in-out infinite reverse}',
-  '.en-layer.d{background:radial-gradient(38% 34% at 18% 78%,var(--en-c) 0%,transparent 78%);opacity:calc(.5 * var(--en-i,1) * var(--en-lights,1));animation:en-drift-b calc(var(--en-dur-b,25s) * .8) ease-in-out infinite}',
+  '.en-layer.c{background:radial-gradient(34% 30% at 62% 14%,var(--en-d) 0%,transparent 76%);opacity:calc(.6 * var(--en-i,1) * var(--en-lights,1))}',
+  '.en-layer.d{background:radial-gradient(38% 34% at 18% 78%,var(--en-c) 0%,transparent 78%);opacity:calc(.5 * var(--en-i,1) * var(--en-lights,1))}',
   '.en-layer[data-fx="off"]{display:none}',
 
   // 旋转光带：用宽过渡 conic，不加模糊。
@@ -127,7 +127,7 @@ const CSS = [
   '.en-root[data-en-region="side"] .en-pointer{opacity:calc(.45 * var(--en-spot,1) * var(--en-dots,1))}',
 
   // 鼠标光斑 + 透镜（透镜只在小圆上做 backdrop-filter，代价可控）。
-  '.en-pointer{position:absolute;left:0;top:0;width:760px;height:760px;opacity:calc(.9 * var(--en-spot,1) * var(--en-dots,1) * var(--en-i,1));will-change:auto;',
+  '.en-pointer{position:absolute;left:0;top:0;width:560px;height:560px;opacity:calc(.9 * var(--en-spot,1) * var(--en-dots,1) * var(--en-i,1));will-change:auto;',
   'translate:calc(var(--en-px,50%) - 380px) calc(var(--en-py,60%) - 380px);will-change:translate;',
   'background:radial-gradient(closest-side,color-mix(in srgb,var(--en-c) 26%,transparent) 0%,transparent 74%)}',
   '.en-lens{position:fixed;left:var(--en-px,50%);top:var(--en-py,60%);width:var(--en-lens,0px);height:var(--en-lens,0px);margin:calc(var(--en-lens,0px) / -2) 0 0 calc(var(--en-lens,0px) / -2);',
@@ -158,6 +158,8 @@ const CSS = [
   '.en-root[data-en-mode="balanced"] .en-layer.c,.en-root[data-en-mode="balanced"] .en-layer.d{display:none}',
   '.en-root[data-en-mode="balanced"] .en-cross.b{display:none}',
   '.en-root[data-en-mode="balanced"] .en-float i{animation-duration:calc(var(--en-dur-rise,9s) * 1.7)}',
+  '.en-root[data-en-mode="balanced"] .en-float i:nth-child(n+7){display:none}',
+  '.en-root[data-en-mode="balanced"] .en-cross{animation:none}',
   '.en-root[data-en-mode="balanced"] .en-lens{backdrop-filter:none;-webkit-backdrop-filter:none}',
   '.en-root[data-en-mode="low"] .en-layer,.en-root[data-en-mode="low"] .en-cross{animation:none;opacity:calc(.5 * var(--en-i,1) * var(--en-lights,1))}',
   '.en-root[data-en-mode="low"] .en-sheen,.en-root[data-en-mode="low"] .en-float,.en-root[data-en-mode="low"] .en-pointer{display:none}',
@@ -220,6 +222,14 @@ function readChoice(win) {
     const raw = win.localStorage.getItem('dsh.skin.mode')
     return raw === 'full' || raw === 'balanced' || raw === 'low' ? raw : 'auto'
   }, 'auto')
+}
+
+function writeChoice(win, mode) {
+  return safe(() => {
+    if (mode === 'auto') win.localStorage.removeItem('dsh.skin.mode')
+    else win.localStorage.setItem('dsh.skin.mode', mode)
+    return true
+  }, false)
 }
 
 function detectMode(win) {
@@ -600,6 +610,68 @@ function createSurface(doc, win, container, ctx) {
   }
 
   applyAttrs()
+  const governor = attachGovernor()
+
+  // 帧率托管：只在「自动」档生效。连续掉帧就降档，稳定一阵再升回来，
+  // 目的是让核显弱的机器自己落到 20% 以内，而不是让用户猜该选哪档。
+  function attachGovernor() {
+    if (!win.requestAnimationFrame) return { getFps: () => 0, destroy() {} }
+    let alive = true
+    let raf = 0
+    let last = 0
+    let acc = 0
+    let frames = 0
+    let slow = 0
+    let calm = 0
+    let fps = 60
+    function tick(t) {
+      if (!alive) return
+      if (!last) {
+        last = t
+        raf = win.requestAnimationFrame(tick)
+        return
+      }
+      const dt = t - last
+      last = t
+      if (dt > 0 && dt < 200) {
+        acc += dt
+        frames += 1
+      }
+      if (frames >= 48) {
+        fps = Math.round(1000 / (acc / frames))
+        acc = 0
+        frames = 0
+        const auto = safe(() => readChoice(win) === 'auto', true)
+        if (auto) {
+          if (fps < 50) {
+            slow += 1
+            calm = 0
+          } else if (fps > 56) {
+            calm += 1
+            slow = 0
+          }
+          const now = mode
+          if (slow >= 2 && now !== 'low') {
+            setMode(now === 'full' ? 'balanced' : 'low')
+            slow = 0
+          } else if (calm >= 12 && now !== 'full') {
+            setMode(now === 'low' ? 'balanced' : 'full')
+            calm = 0
+          }
+        }
+      }
+      safe(() => win.__energySkinPerf = { fps, mode })
+      raf = win.requestAnimationFrame(tick)
+    }
+    raf = win.requestAnimationFrame(tick)
+    return {
+      getFps: () => fps,
+      destroy() {
+        alive = false
+        safe(() => win.cancelAnimationFrame(raf))
+      },
+    }
+  }
 
   function setTheme(next) {
     if (next !== 'auto' && next !== 'light' && next !== 'dark') return false
@@ -622,12 +694,14 @@ function createSurface(doc, win, container, ctx) {
     setSession,
     getTheme: () => themeChoice,
     reflowWhale: () => safe(() => whaleFx && whaleFx.reflow && whaleFx.reflow()),
+    getFps: () => safe(() => governor.getFps(), 0),
     setFx: (next) => safe(() => applyFx(next)),
     getFx: () => fx,
     leap,
     getMode: () => mode,
     destroy() {
       destroyed = true
+      safe(() => governor.destroy())
       safe(() => regions.dispose())
       safe(() => win.removeEventListener('pointermove', onMove))
       safe(() => win.removeEventListener('pointermove', wake))
@@ -1215,8 +1289,9 @@ function ensurePanelStyle(doc) {
   })
 }
 
-const MODE_LABELS = { full: '完整', balanced: '均衡', low: '省电' }
+const MODE_LABELS = { auto: '自动', full: '完整', balanced: '均衡', low: '省电' }
 const MODE_HINTS = {
+  auto: '按实测帧率自动升降档，弱核显会落到省电',
   full: '全部图层与动效，桌面独显推荐',
   balanced: '降帧、合并图层，笔记本可用',
   low: '静态渐变，只在思考时动一下',
@@ -1260,7 +1335,7 @@ function createPanel(doc, win, api) {
     const seg = doc.createElement('div')
     seg.className = 'en-p-seg'
     const modeButtons = {}
-    for (const mode of ['full', 'balanced', 'low']) {
+    for (const mode of ['auto', 'full', 'balanced', 'low']) {
       const b = doc.createElement('button')
       b.type = 'button'
       b.textContent = MODE_LABELS[mode]
@@ -1722,13 +1797,15 @@ function createAdapter(doc, win) {
       safe(() => aura.ensure())
       safe(() => lens.ensure())
       machine = createMachine(surface, win)
-      currentMode = safe(() => surface.getMode(), 'auto')
+      currentMode = readChoice(win)
       ensureSurface(doc, readTint(win))
       panel = createPanel(doc, win, {
         getMode: () => currentMode,
         setMode(mode) {
+          writeChoice(win, mode)
+          const resolved = mode === 'auto' ? detectMode(win) : mode
           currentMode = mode
-          safe(() => surface.setMode(mode))
+          safe(() => surface.setMode(resolved))
           if (panel) panel.refresh()
         },
         leap: () => safe(() => surface.leap()),
@@ -1799,6 +1876,9 @@ function createAdapter(doc, win) {
               (stage ? stage.children.length : 0) +
               '，档位 ' +
               currentMode +
+              '，实测 ' +
+              (safe(() => surface.getFps(), 0) || 0) +
+              'fps' +
               (rect ? '，全屏 ' + (rect.width > 0 && rect.height > 0 ? '是' : '否') : '')
             )
           }, '—')
@@ -1825,8 +1905,10 @@ function createAdapter(doc, win) {
       })
       mounted = {
         setMode(mode) {
+          writeChoice(win, mode)
+          const resolved = mode === 'auto' ? detectMode(win) : mode
           currentMode = mode
-          surface.setMode(mode)
+          surface.setMode(resolved)
           if (panel) panel.refresh()
         },
         setSession(running) {
