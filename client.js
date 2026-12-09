@@ -270,6 +270,17 @@ function createAdapter(doc, win) {
     mount(stage, ctx) {
       const surface = createSurface(doc, win, stage, ctx || {})
       machine = createMachine(surface, win)
+      // 挂载现场的取证信息：管理器面板的「诊断」行会读它，用来区分
+      // 「没挂上」「挂上了但容器是 0x0」「挂上且可见」。
+      safe(() => {
+        window.__energySkinMounted = {
+          at: Date.now(),
+          w: stage ? stage.clientWidth : 0,
+          h: stage ? stage.clientHeight : 0,
+          children: stage ? stage.children.length : 0,
+          rect: stage && stage.getBoundingClientRect ? stage.getBoundingClientRect() : null,
+        }
+      })
       // 空态进入时跃一次：皮肤刚挂上时给一个「系统在呼吸」的信号。
       safe(() => {
         win.setTimeout(() => {
