@@ -219,7 +219,7 @@ async function scenarioStandalone() {
   check('独立模式挂了 stage', Boolean(stage))
   const root = stage && stage.children[0]
   check('独立模式有能量根节点', Boolean(root) && root.getAttribute('class') === 'en-root')
-  check('三门光层 + 鱼', root ? countCells(root) === 5 : false, root ? String(countCells(root)) : 'no root')
+  check('三门光层 + 鱼 + 鲸鱼画布', root ? countCells(root) === 6 : false, root ? String(countCells(root)) : 'no root')
   check('档位属性已写', root && ['full', 'balanced', 'low'].includes(root.getAttribute('data-en-mode')))
   check('样式表已注入', Boolean(win.document.getElementById('dsh-energy-skin-css')))
 }
