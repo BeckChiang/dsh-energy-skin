@@ -21,8 +21,9 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.1.1'
+const SKIN_VERSION = '0.1.2'
 const ENABLED_KEY = 'dsh.energy.enabled'
+const TINT_KEY = 'dsh.energy.tint'
 const STYLE_ID = 'dsh-energy-skin-css'
 
 // 9×5 像素鲸：'#' 身体、'o' 眼睛、'.' 透明。朝右，尾巴在左。
@@ -265,12 +266,171 @@ function createMachine(surface, win) {
  * 表面换成半透明染色（和海洋皮肤同一思路，但更轻、更暗，适配能量的近黑底）。
  */
 const SURFACE_ID = 'dsh-energy-surfaces'
+const PANEL_ID = 'dsh-energy-panel'
+const BUTTON_ID = 'dsh-energy-button'
+const PANEL_STYLE_ID = 'dsh-energy-panel-css'
 
-function surfaceCss() {
-  const dark = 'rgba(9, 11, 14, 0.72)'
-  const darkSoft = 'rgba(12, 15, 19, 0.74)'
-  const light = 'rgba(252, 251, 249, 0.88)'
-  const lightSoft = 'rgba(248, 247, 245, 0.90)'
+const PANEL_CSS = [
+  '#dsh-energy-button{position:fixed;right:20px;bottom:20px;width:26px;height:26px;border-radius:999px;',
+  'border:1px solid rgba(150,200,255,.32);background:rgba(12,15,20,.86);color:#cfe7ff;font:600 12px/1 ui-sans-serif,system-ui;',
+  'cursor:pointer;z-index:6002;display:grid;place-items:center;backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(0,0,0,.35)}',
+  '#dsh-energy-button:hover{border-color:rgba(190,225,255,.6);color:#fff}',
+  '#dsh-energy-panel{position:fixed;right:20px;bottom:56px;width:268px;padding:14px 14px 12px;border-radius:14px;',
+  'border:1px solid rgba(140,185,235,.24);background:rgba(9,12,16,.94);color:#dbe7f2;',
+  'font:12.5px/1.6 ui-sans-serif,system-ui;z-index:6002;display:none;backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.5)}',
+  '#dsh-energy-panel.open{display:block}',
+  '#dsh-energy-panel .en-p-title{display:flex;align-items:center;justify-content:space-between;font-weight:600;color:#f2f6fb}',
+  '#dsh-energy-panel .en-p-title small{font-weight:400;color:#8ea6bd}',
+  '#dsh-energy-panel .en-p-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}',
+  '#dsh-energy-panel .en-p-seg{display:flex;gap:4px}',
+  '#dsh-energy-panel .en-p-seg button{padding:3px 8px;border-radius:7px;border:1px solid rgba(150,190,230,.24);',
+  'background:transparent;color:#b9cddf;font:12px/1.4 inherit;cursor:pointer}',
+  '#dsh-energy-panel .en-p-seg button.on{background:rgba(120,190,255,.18);border-color:rgba(160,215,255,.5);color:#eaf5ff}',
+  '#dsh-energy-panel .en-p-act{padding:4px 10px;border-radius:8px;border:1px solid rgba(150,190,230,.26);',
+  'background:rgba(255,255,255,.04);color:#dbe7f2;font:12px/1.4 inherit;cursor:pointer}',
+  '#dsh-energy-panel .en-p-act:hover{background:rgba(120,190,255,.16)}',
+  '#dsh-energy-panel .en-p-note{margin-top:10px;color:#8ea6bd;font-size:11.5px;line-height:1.55}',
+  '#dsh-energy-panel .en-p-state{margin-top:8px;color:#7f97ad;font-size:11.5px;word-break:break-all}',
+].join('')
+
+function ensurePanelStyle(doc) {
+  safe(() => {
+    if (doc.getElementById(PANEL_STYLE_ID)) return
+    const style = doc.createElement('style')
+    style.setAttribute('id', PANEL_STYLE_ID)
+    style.textContent = PANEL_CSS
+    ;(doc.head || doc.documentElement).appendChild(style)
+  })
+}
+
+const MODE_LABELS = { full: '完整', balanced: '均衡', low: '省电' }
+
+/**
+ * 和海洋皮肤同一位置的浮动设置按钮：切省电档、手动跃一次、看挂载现场。
+ * 开关不在这里硬切挂载（会被管理器的生命周期覆盖），只做「停用并刷新」。
+ */
+function createPanel(doc, win, api) {
+  return safe(() => {
+    if (doc.getElementById(PANEL_ID)) return null
+    ensurePanelStyle(doc)
+
+    const button = doc.createElement('button')
+    button.id = BUTTON_ID
+    button.type = 'button'
+    button.title = '能量皮肤设置'
+    button.textContent = '能'
+
+    const panel = doc.createElement('div')
+    panel.id = PANEL_ID
+
+    const title = doc.createElement('div')
+    title.className = 'en-p-title'
+    const t1 = doc.createElement('span')
+    t1.textContent = '能量皮肤'
+    const t2 = doc.createElement('small')
+    t2.textContent = 'v' + SKIN_VERSION
+    title.appendChild(t1)
+    title.appendChild(t2)
+    panel.appendChild(title)
+
+    const modeRow = doc.createElement('div')
+    modeRow.className = 'en-p-row'
+    const modeLabel = doc.createElement('span')
+    modeLabel.textContent = '省电档'
+    const seg = doc.createElement('div')
+    seg.className = 'en-p-seg'
+    const modeButtons = {}
+    for (const mode of ['full', 'balanced', 'low']) {
+      const b = doc.createElement('button')
+      b.type = 'button'
+      b.textContent = MODE_LABELS[mode]
+      b.addEventListener('click', () => api.setMode(mode))
+      seg.appendChild(b)
+      modeButtons[mode] = b
+    }
+    modeRow.appendChild(modeLabel)
+    modeRow.appendChild(seg)
+    panel.appendChild(modeRow)
+
+    const tintRow = doc.createElement('div')
+    tintRow.className = 'en-p-row'
+    const tintLabel = doc.createElement('span')
+    tintLabel.textContent = '界面浓淡'
+    const tintInput = doc.createElement('input')
+    tintInput.type = 'range'
+    tintInput.min = '35'
+    tintInput.max = '95'
+    tintInput.step = '1'
+    tintInput.value = String(api.getTint())
+    tintInput.setAttribute('style', 'width:128px;accent-color:#7fc4ff')
+    tintInput.addEventListener('input', () => api.setTint(Number(tintInput.value)))
+    tintRow.appendChild(tintLabel)
+    tintRow.appendChild(tintInput)
+    panel.appendChild(tintRow)
+
+    const actionRow = doc.createElement('div')
+    actionRow.className = 'en-p-row'
+    const leapButton = doc.createElement('button')
+    leapButton.type = 'button'
+    leapButton.className = 'en-p-act'
+    leapButton.textContent = '跃一次'
+    leapButton.addEventListener('click', () => api.leap())
+    const offButton = doc.createElement('button')
+    offButton.type = 'button'
+    offButton.className = 'en-p-act'
+    offButton.textContent = '停用并刷新'
+    offButton.addEventListener('click', () => api.disable())
+    actionRow.appendChild(leapButton)
+    actionRow.appendChild(offButton)
+    panel.appendChild(actionRow)
+
+    const state = doc.createElement('div')
+    state.className = 'en-p-state'
+    panel.appendChild(state)
+
+    const note = doc.createElement('div')
+    note.className = 'en-p-note'
+    note.textContent = api.hosted()
+      ? '由皮肤管理器托管。挂载与生命周期以管理器为准，这里只管能量层自己的档位。'
+      : '独立模式运行。接入皮肤管理器后，这份设置会被管理器接管调度。'
+    panel.appendChild(note)
+
+    button.addEventListener('click', () => {
+      panel.classList.toggle('open')
+      refresh()
+    })
+
+    function refresh() {
+      const mode = api.getMode()
+      for (const key of Object.keys(modeButtons)) {
+        modeButtons[key].classList.toggle('on', key === mode)
+      }
+      const info = api.state()
+      state.textContent = info
+    }
+
+    safe(() => doc.body.appendChild(button))
+    safe(() => doc.body.appendChild(panel))
+
+    return {
+      refresh,
+      destroy() {
+        safe(() => {
+          if (button.parentNode) button.parentNode.removeChild(button)
+          if (panel.parentNode) panel.parentNode.removeChild(panel)
+        })
+      },
+    }
+  }, null)
+}
+
+function surfaceCss(tint) {
+  const darkA = Math.min(0.95, Math.max(0.35, tint / 100))
+  const lightA = Math.min(0.96, 0.5 + darkA * 0.45)
+  const dark = `rgba(9, 11, 14, ${darkA.toFixed(2)})`
+  const darkSoft = `rgba(12, 15, 19, ${Math.min(0.97, darkA + 0.02).toFixed(2)})`
+  const light = `rgba(252, 251, 249, ${lightA.toFixed(2)})`
+  const lightSoft = `rgba(248, 247, 245, ${Math.min(0.98, lightA + 0.02).toFixed(2)})`
   return `
 html, body { background-color: transparent !important; }
 body #root {
@@ -296,14 +456,20 @@ body[data-ds-dark-theme] #root {
 `
 }
 
-function ensureSurface(doc) {
+function ensureSurface(doc, tint) {
   safe(() => {
-    if (doc.getElementById(SURFACE_ID)) return
-    const style = doc.createElement('style')
+    const style = doc.getElementById(SURFACE_ID) || doc.createElement('style')
     style.setAttribute('id', SURFACE_ID)
-    style.textContent = surfaceCss()
-    ;(doc.head || doc.documentElement).appendChild(style)
+    style.textContent = surfaceCss(tint)
+    if (!style.parentNode) (doc.head || doc.documentElement).appendChild(style)
   })
+}
+
+function readTint(win) {
+  return safe(() => {
+    const raw = Number(win.localStorage.getItem(TINT_KEY))
+    return Number.isFinite(raw) && raw >= 35 && raw <= 95 ? raw : 72
+  }, 72)
 }
 
 function dropSurface(doc) {
@@ -315,6 +481,8 @@ function dropSurface(doc) {
 
 function createAdapter(doc, win) {
   let machine = null
+  let currentMode = 'auto'
+  let panel = null
   return {
     id: SKIN_ID,
     name: SKIN_NAME,
@@ -324,7 +492,41 @@ function createAdapter(doc, win) {
     mount(stage, ctx) {
       const surface = createSurface(doc, win, stage, ctx || {})
       machine = createMachine(surface, win)
-      ensureSurface(doc)
+      currentMode = safe(() => surface.getMode(), 'auto')
+      ensureSurface(doc, readTint(win))
+      panel = createPanel(doc, win, {
+        getMode: () => currentMode,
+        setMode(mode) {
+          currentMode = mode
+          safe(() => surface.setMode(mode))
+          if (panel) panel.refresh()
+        },
+        leap: () => safe(() => surface.leap()),
+        getTint: () => readTint(win),
+        setTint(v) {
+          safe(() => win.localStorage.setItem(TINT_KEY, String(v)))
+          ensureSurface(doc, v)
+        },
+        hosted: () => !!win.__DSHSkinHost,
+        disable() {
+          safe(() => win.localStorage.setItem(ENABLED_KEY, '0'))
+          safe(() => win.location.reload())
+        },
+        state: () => {
+          const info = safe(() => {
+            const rect = stage && stage.getBoundingClientRect ? stage.getBoundingClientRect() : null
+            return (
+              (stage ? stage.clientWidth + '×' + stage.clientHeight : '0×0') +
+              '，节点 ' +
+              (stage ? stage.children.length : 0) +
+              '，档位 ' +
+              currentMode +
+              (rect ? '，全屏 ' + (rect.width > 0 && rect.height > 0 ? '是' : '否') : '')
+            )
+          }, '—')
+          return '舞台：' + info
+        },
+      })
       // 挂载现场的取证信息：管理器面板的「诊断」行会读它，用来区分
       // 「没挂上」「挂上了但容器是 0x0」「挂上且可见」。
       safe(() => {
@@ -349,6 +551,10 @@ function createAdapter(doc, win) {
         destroy() {
           if (machine) machine.stop()
           machine = null
+          if (panel) {
+            panel.destroy()
+            panel = null
+          }
           surface.destroy()
           dropSurface(doc)
         },
