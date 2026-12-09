@@ -877,7 +877,9 @@ function createAdapter(doc, win) {
       })
       return {
         setMode(mode) {
+          currentMode = mode
           surface.setMode(mode)
+          if (panel) panel.refresh()
         },
         destroy() {
           if (machine) machine.stop()
