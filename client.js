@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.7.1'
+const SKIN_VERSION = '0.7.2'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -729,6 +729,7 @@ function attachRegions(doc, win, root) {
       )
       if ((hasSend || buttons >= 3) && rect.height > base.height) best = node
     }
+    if (best && best !== input) locked = best
     return best
   }
   function place(el, target, cls, inset) {
@@ -1160,16 +1161,18 @@ function attachParticles(doc, win, root) {
         b.rot += b.spin * dt
         const k = b.life / b.max
         const size = b.size * (0.35 + 0.65 * k)
-        const sprite = spriteAt(b.ci, col)
-        if (sprite) {
-          ctx.save()
-          ctx.globalCompositeOperation = 'lighter'
-          ctx.globalAlpha = k * 0.72
-          ctx.translate(b.x, b.y)
-          ctx.rotate(b.rot)
-          ctx.scale(1.55, 0.9)
-          ctx.drawImage(sprite, -size * 1.6, -size * 1.6, size * 3.2, size * 3.2)
-          ctx.restore()
+        // 像素碎屑：对齐 2px 网格、硬边、无旋转，和鲸鱼的像素画语言一致
+        const px = Math.round(b.x / 2) * 2
+        const py = Math.round(b.y / 2) * 2
+        const s2 = Math.max(2, Math.round(size / 2) * 2)
+        ctx.globalAlpha = Math.min(1, 0.35 + k * 0.75)
+        ctx.fillStyle = 'rgba(6,10,24,.55)'
+        ctx.fillRect(px + 2, py + 2, s2, s2)
+        ctx.fillStyle = col[b.ci % col.length]
+        ctx.fillRect(px, py, s2, s2)
+        if (k > 0.55) {
+          ctx.fillStyle = '#ffffff'
+          ctx.fillRect(px + s2, py + s2, 2, 2)
         }
       }
       if (glow > 0.01) {
@@ -1253,21 +1256,41 @@ function attachComposerAura(doc, win) {
   let destroyed = false
   let raf = 0
 
+  let locked = null
   function composerRect() {
     const input = safe(() => doc.querySelector('textarea, [contenteditable="true"]'), null)
     if (!input || !input.getBoundingClientRect) return null
     const base = safe(() => input.getBoundingClientRect(), null)
     if (!base || !base.width || base.width < 160) return null
+    if (locked && locked.isConnected) {
+      const r = safe(() => locked.getBoundingClientRect(), null)
+      if (r && r.width && r.height >= base.height && r.width <= base.width * 1.6) return r
+      locked = null
+    }
     let node = input
     let best = base
+    let bestNode = null
     for (let depth = 0; depth < 6 && node && node.parentElement; depth += 1) {
       node = node.parentElement
       const rect = safe(() => node.getBoundingClientRect(), null)
       if (!rect || !rect.width) continue
       if (rect.width > base.width * 1.6 || rect.height > base.height * 3.4) break
+      const hasSend = safe(
+        () =>
+          Boolean(
+            node.querySelector(
+              '[aria-label*="发送"], [title*="发送"], [aria-label*="Send"], [title*="Send"], [data-testid*="send"]',
+            ),
+          ),
+        false,
+      )
       const hasButtons = safe(() => node.querySelectorAll('button, [role="button"], [role="combobox"]').length, 0) || 0
-      if (hasButtons >= 2 && rect.height > base.height) best = rect
+      if ((hasSend || hasButtons >= 3) && rect.height > base.height) {
+        best = rect
+        bestNode = node
+      }
     }
+    if (bestNode) locked = bestNode
     return best
   }
 
@@ -1568,7 +1591,7 @@ function createPanel(doc, win, api) {
       const box = doc.createElement('details')
       box.className = 'en-p-group'
       const open = safe(() => win.localStorage.getItem('dsh.energy.group.' + group), null)
-      box.open = open !== '0'
+      box.open = open === '1'
       const head = doc.createElement('summary')
       head.className = 'en-p-sec'
       head.textContent = group + '（' + defs.length + '）'
