@@ -21,41 +21,85 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.2.0'
+const SKIN_VERSION = '0.2.1'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
+const FISH_KEY = 'dsh.energy.fish'
 const STYLE_ID = 'dsh-energy-skin-css'
 
 // 9×5 像素鲸：'#' 身体、'o' 眼睛、'.' 透明。朝右，尾巴在左。
 const PIXEL_ROWS = ['#........', '##..###..', '#########', '.###o###.', '..#####..']
 
 const CSS = [
-  '.en-root{position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:layout paint;z-index:0;isolation:isolate;',
+  // 调色：两套主题只换变量，结构完全一致。浅色取「高亮度、低饱和」，深色取「电光感」。
+  '.en-root{--en-a:#ff7d9c;--en-b:#5b9cff;--en-c:#39d7c8;--en-d:#b98cff;--en-blend:normal;--en-glow:.5;',
+  'position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:layout paint;z-index:0;isolation:isolate;',
   'background:radial-gradient(120% 90% at 15% 8%,rgba(255,214,228,.55) 0%,transparent 58%),radial-gradient(120% 100% at 88% 12%,rgba(206,240,255,.6) 0%,transparent 64%),#fbfaf7}',
-  '.en-layer{position:absolute;inset:-25%;filter:blur(64px);opacity:.55;mix-blend-mode:normal;will-change:transform,opacity}',
-  '.en-layer.a{background:radial-gradient(34% 30% at 30% 36%,#ff4d6d 0%,rgba(255,77,109,0) 70%);animation:en-drift-a 26s ease-in-out infinite}',
-  '.en-layer.b{background:radial-gradient(40% 34% at 70% 56%,#2f7dff 0%,rgba(47,125,255,0) 70%);animation:en-drift-b 31s ease-in-out infinite}',
-  '.en-cross{position:absolute;inset:0;mix-blend-mode:normal;opacity:.6;filter:blur(46px);',
-  'background:radial-gradient(26% 22% at 52% 46%,rgba(0,229,212,.5) 0%,rgba(0,229,212,0) 72%);animation:en-breathe 9s ease-in-out infinite}',
-  '.en-root[data-en="thinking"] .en-cross{animation-duration:3.2s;opacity:.72}',
-  '.en-root[data-en="thinking"] .en-layer{opacity:.62}',
-  '.en-root[data-en="responding"] .en-layer{opacity:.78}',
-  '.en-root[data-en="responding"] .en-cross{opacity:.95;filter:blur(34px)}',
-  '.en-root[data-en="ready"] .en-cross{opacity:.85}',
+  'body[data-ds-dark-theme] .en-root{--en-a:#ff4d6d;--en-b:#2f7dff;--en-c:#00e5d4;--en-d:#8b5cf6;--en-blend:screen;--en-glow:.75;',
+  'background:radial-gradient(120% 90% at 15% 8%,#1a0f2c 0%,transparent 55%),radial-gradient(120% 100% at 88% 12%,#04222f 0%,transparent 62%),#05060a}',
+
+  // 四团慢速漂移的光，色相各自轻微摆动（Google 的色相偏移）。
+  '.en-layer{position:absolute;inset:-30%;filter:blur(70px);opacity:.5;mix-blend-mode:var(--en-blend);will-change:transform,opacity;transform:translate3d(0,0,0)}',
+  '.en-layer.a{background:radial-gradient(34% 30% at 30% 36%,var(--en-a) 0%,transparent 70%);animation:en-drift-a 26s ease-in-out infinite,en-hue-a 41s linear infinite}',
+  '.en-layer.b{background:radial-gradient(40% 34% at 70% 56%,var(--en-b) 0%,transparent 70%);animation:en-drift-b 31s ease-in-out infinite,en-hue-b 53s linear infinite}',
+  '.en-layer.c{background:radial-gradient(26% 24% at 62% 18%,var(--en-d) 0%,transparent 72%);opacity:.34;animation:en-drift-c 37s ease-in-out infinite}',
+  '.en-layer.d{background:radial-gradient(30% 26% at 22% 74%,var(--en-c) 0%,transparent 72%);opacity:.3;animation:en-drift-d 45s ease-in-out infinite}',
+
+  // 1+1=3：两团光交汇处第三种高光，位置缓慢游走。
+  '.en-cross{position:absolute;inset:0;mix-blend-mode:var(--en-blend);opacity:.55;filter:blur(46px);',
+  'background:radial-gradient(26% 22% at 52% 46%,var(--en-c) 0%,transparent 72%);animation:en-breathe 9s ease-in-out infinite,en-cross-walk 19s ease-in-out infinite}',
+  '.en-cross.b{background:radial-gradient(18% 16% at 40% 60%,var(--en-a) 0%,transparent 74%);opacity:.3;animation:en-breathe 13s ease-in-out infinite reverse,en-cross-walk 27s ease-in-out infinite reverse}',
+
+  // 斜向光带 + 细点阵，给纯渐变一点「材质」。
+  '.en-sheen{position:absolute;inset:-40%;opacity:.18;mix-blend-mode:var(--en-blend);',
+  'background:conic-gradient(from 210deg at 50% 50%,transparent 0deg,var(--en-b) 40deg,transparent 90deg,transparent 180deg,var(--en-a) 220deg,transparent 270deg);',
+  'filter:blur(38px);animation:en-sheen 44s linear infinite}',
+  '.en-dots{position:absolute;inset:0;opacity:.35;background-image:radial-gradient(currentColor 1px,transparent 1.4px);',
+  'background-size:22px 22px;color:rgba(60,90,120,.16);-webkit-mask-image:radial-gradient(70% 60% at 50% 45%,#000 0%,transparent 78%)}',
+  'body[data-ds-dark-theme] .en-dots{color:rgba(150,200,255,.12)}',
+
+  // 上浮的光点，低功耗与减少动态时整组隐藏。
+  '.en-float{position:absolute;inset:0}',
+  '.en-float i{position:absolute;bottom:-10px;width:3px;height:3px;border-radius:50%;background:var(--en-c);opacity:0;',
+  'box-shadow:0 0 10px var(--en-c);animation:en-rise 14s linear infinite}',
+  '.en-float i:nth-child(1){left:12%;animation-delay:0s;background:var(--en-a);box-shadow:0 0 10px var(--en-a)}',
+  '.en-float i:nth-child(2){left:28%;animation-delay:3.4s}',
+  '.en-float i:nth-child(3){left:47%;animation-delay:6.1s;background:var(--en-b);box-shadow:0 0 10px var(--en-b)}',
+  '.en-float i:nth-child(4){left:64%;animation-delay:1.7s}',
+  '.en-float i:nth-child(5){left:79%;animation-delay:8.2s;background:var(--en-d);box-shadow:0 0 10px var(--en-d)}',
+  '.en-float i:nth-child(6){left:91%;animation-delay:4.6s}',
+
   '.en-fish{position:absolute;left:50%;bottom:7%;width:0;height:0;display:none}',
-  '.en-whale-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:#1e2c38}',
+  '.en-whale-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--en-fish,#1e2c38)}',
+  'body[data-ds-dark-theme] .en-whale-canvas{color:var(--en-fish,#cdd9e6)}',
   '.en-root[data-whale="fallback"] .en-fish{display:block}',
-  '.en-whale{display:grid;grid-template-columns:repeat(9,6px);grid-auto-rows:6px;color:#22313f;opacity:.8;',
-  'translate:-50% 0}',
+  '.en-whale{display:grid;grid-template-columns:repeat(9,6px);grid-auto-rows:6px;color:var(--en-fish,#22313f);opacity:.8;translate:-50% 0}',
   '.en-whale i{display:block;width:6px;height:6px}',
   '.en-whale i.b{background:currentColor}',
   '.en-whale i.e{background:#04121c}',
   '.en-splash{position:absolute;left:50%;bottom:0;width:0;height:0;translate:-50% 0}',
-  '.en-splash i{position:absolute;width:5px;height:5px;background:#9fe9ff;opacity:0}',
+  '.en-splash i{position:absolute;width:5px;height:5px;background:var(--en-c);opacity:0}',
+
+  // 状态：思考时提速、回答时光斑更亮、落定时交叠高光闪一下。
+  '.en-root[data-en="thinking"] .en-layer{opacity:.66;animation-duration:12s,41s}',
+  '.en-root[data-en="thinking"] .en-cross{animation-duration:3.2s,19s;opacity:.78}',
+  '.en-root[data-en="thinking"] .en-float i{animation-duration:6s}',
+  '.en-root[data-en="responding"] .en-layer{opacity:.8}',
+  '.en-root[data-en="responding"] .en-cross{opacity:.95;filter:blur(32px)}',
+  '.en-root[data-en="responding"] .en-sheen{opacity:.3;animation-duration:14s}',
+  '.en-root[data-en="ready"] .en-cross{opacity:.9;background:radial-gradient(30% 26% at 52% 46%,var(--en-a) 0%,var(--en-c) 38%,transparent 74%)}',
+
   '@keyframes en-drift-a{0%,100%{transform:translate3d(-2%,1%,0) scale(1)}50%{transform:translate3d(4%,-3%,0) scale(1.08)}}',
   '@keyframes en-drift-b{0%,100%{transform:translate3d(3%,-2%,0) scale(1.05)}50%{transform:translate3d(-3%,3%,0) scale(1)}}',
+  '@keyframes en-drift-c{0%,100%{transform:translate3d(2%,2%,0) scale(.96)}50%{transform:translate3d(-4%,-2%,0) scale(1.12)}}',
+  '@keyframes en-drift-d{0%,100%{transform:translate3d(-1%,-2%,0) scale(1.04)}50%{transform:translate3d(3%,2%,0) scale(.94)}}',
+  '@keyframes en-hue-a{0%,100%{filter:blur(70px) hue-rotate(0deg)}50%{filter:blur(70px) hue-rotate(-14deg)}}',
+  '@keyframes en-hue-b{0%,100%{filter:blur(70px) hue-rotate(0deg)}50%{filter:blur(70px) hue-rotate(16deg)}}',
   '@keyframes en-breathe{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:.8;transform:scale(1.06)}}',
+  '@keyframes en-cross-walk{0%,100%{transform:translate3d(-3%,2%,0)}33%{transform:translate3d(4%,-2%,0)}66%{transform:translate3d(1%,4%,0)}}',
+  '@keyframes en-sheen{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}',
+  '@keyframes en-rise{0%{opacity:0;transform:translateY(0)}12%{opacity:.85}70%{opacity:.5}100%{opacity:0;transform:translateY(-78vh)}}',
   '@keyframes en-leap{0%{translate:0 0;rotate:0deg;opacity:0}12%{opacity:1}45%{translate:0 -92px;rotate:-12deg}',
   '60%{translate:0 -104px;rotate:-4deg}85%{translate:0 0;rotate:8deg;opacity:1}100%{opacity:0}}',
   '@keyframes en-splash{0%{opacity:0;transform:translate(0,0)}20%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),-18px)}}',
@@ -64,20 +108,19 @@ const CSS = [
   '.en-splash i:nth-child(1){--dx:-14px;animation-delay:0s}',
   '.en-splash i:nth-child(2){--dx:0px;animation-delay:.06s}',
   '.en-splash i:nth-child(3){--dx:14px;animation-delay:.12s}',
-    'body[data-ds-dark-theme] .en-root{background:radial-gradient(120% 90% at 15% 8%,#1a0f2c 0%,transparent 55%),radial-gradient(120% 100% at 88% 12%,#04222f 0%,transparent 62%),#05060a}',
-  'body[data-ds-dark-theme] .en-layer{mix-blend-mode:screen;opacity:.5}',
-  'body[data-ds-dark-theme] .en-cross{mix-blend-mode:screen;opacity:.55}',
-  'body[data-ds-dark-theme] .en-whale-canvas{color:#cdd9e6}',
-  'body[data-ds-dark-theme] .en-whale{color:#e6f6ff;filter:drop-shadow(0 0 12px rgba(0,229,212,.4))}',
-'.en-root[data-en-mode="balanced"] .en-layer{filter:blur(44px);opacity:.42}',
-  '.en-root[data-en-mode="balanced"] .en-cross{filter:blur(40px)}',
-  '.en-root[data-en-mode="low"] .en-layer,.en-root[data-en-mode="low"] .en-cross{animation:none;filter:blur(40px);opacity:.34}',
+
+  // 档位：均衡降模糊与帧数，省电只留静态渐变。
+  '.en-root[data-en-mode="balanced"] .en-layer{filter:blur(46px);opacity:.44;animation-duration:40s,80s}',
+  '.en-root[data-en-mode="balanced"] .en-sheen{opacity:.1}',
+  '.en-root[data-en-mode="balanced"] .en-float i{animation-duration:22s}',
+  '.en-root[data-en-mode="low"] .en-layer,.en-root[data-en-mode="low"] .en-cross,.en-root[data-en-mode="low"] .en-sheen{animation:none;filter:blur(40px);opacity:.34}',
   '.en-root[data-en-mode="low"] .en-cross{opacity:.3}',
+  '.en-root[data-en-mode="low"] .en-sheen,.en-root[data-en-mode="low"] .en-float,.en-root[data-en-mode="low"] .en-dots{display:none}',
   '.en-root[data-en-mode="low"] .en-whale{filter:none;opacity:.62}',
   '.en-root[data-en-mode="low"] .en-fish--leap .en-whale{animation:en-blink .45s ease-out}',
   '.en-root[data-en-mode="low"] .en-fish--leap .en-splash i{animation:none}',
   '@keyframes en-blink{0%{opacity:.2}40%{opacity:.9}100%{opacity:.62}}',
-  '.en-root[data-en-motion="off"] .en-layer,.en-root[data-en-motion="off"] .en-cross{animation:none}',
+  '.en-root[data-en-motion="off"] .en-layer,.en-root[data-en-motion="off"] .en-cross,.en-root[data-en-motion="off"] .en-sheen,.en-root[data-en-motion="off"] .en-float i,.en-root[data-en-motion="off"] .en-dots{animation:none}',
   '.en-root[data-en-motion="off"] .en-fish--leap .en-whale{animation:en-blink .5s ease-out}',
   '.en-root[data-en-motion="off"] .en-fish--leap .en-splash i{animation:none}',
 ].join('')
@@ -140,7 +183,7 @@ const WHALE_DURATION_MS = 5700
 const WHALE_FRAME_RATE = 24
 const WHALE_OPACITY = 0.34
 
-function attachWhale(doc, win, canvas, atlasUrl, onFail) {
+function attachWhale(doc, win, canvas, atlasUrl, onFail, getScale) {
   return safe(() => {
     const ctx = canvas.getContext ? canvas.getContext('2d') : null
     if (!ctx) throw new Error('no canvas')
@@ -221,7 +264,8 @@ function attachWhale(doc, win, canvas, atlasUrl, onFail) {
       canvas.width = Math.round(width * dpr)
       canvas.height = Math.round(height * dpr)
       safe(() => ctx.setTransform(dpr, 0, 0, dpr, 0, 0))
-      sceneWidth = Math.min(Math.max(width * 0.62, 420), height * 1.1, 880)
+      const scale = Math.min(1.9, Math.max(0.55, Number(safe(() => getScale(), 1)) || 1))
+      sceneWidth = Math.min(Math.max(width * 0.62, 420), height * 1.1, 880) * scale
       const sceneHeight = (sceneWidth * ATLAS.height) / ATLAS.width
       left = (width - sceneWidth) / 2
       top = height * 0.62 - sceneHeight / 2
@@ -267,6 +311,7 @@ function attachWhale(doc, win, canvas, atlasUrl, onFail) {
 
     return {
       play,
+      reflow: () => safe(resize),
       dispose() {
         disposed = true
         stop()
@@ -287,15 +332,31 @@ function createSurface(doc, win, container, ctx) {
   base.setAttribute('class', 'en-base')
   root.appendChild(base)
 
-  for (const name of ['a', 'b']) {
+  for (const name of ['a', 'b', 'c', 'd']) {
     const layer = doc.createElement('div')
     layer.setAttribute('class', 'en-layer ' + name)
     root.appendChild(layer)
   }
 
+  const sheen = doc.createElement('div')
+  sheen.setAttribute('class', 'en-sheen')
+  root.appendChild(sheen)
+
   const cross = doc.createElement('div')
   cross.setAttribute('class', 'en-cross')
   root.appendChild(cross)
+  const crossB = doc.createElement('div')
+  crossB.setAttribute('class', 'en-cross b')
+  root.appendChild(crossB)
+
+  const dots = doc.createElement('div')
+  dots.setAttribute('class', 'en-dots')
+  root.appendChild(dots)
+
+  const floats = doc.createElement('div')
+  floats.setAttribute('class', 'en-float')
+  for (let i = 0; i < 6; i += 1) floats.appendChild(doc.createElement('i'))
+  root.appendChild(floats)
 
   const fish = doc.createElement('div')
   fish.setAttribute('class', 'en-fish')
@@ -321,7 +382,8 @@ function createSurface(doc, win, container, ctx) {
   root.appendChild(canvas)
   const whaleFx = attachWhale(doc, win, canvas, WHALE_ATLAS_URL, () => {
     safe(() => root.setAttribute('data-whale', 'fallback'))
-  })
+  }, () => readFish(win))
+  if (whaleFx && whaleFx.reflow) safe(() => whaleFx.reflow())
   container.appendChild(root)
 
   let mode = ctx && ctx.mode ? ctx.mode : detectMode(win)
@@ -373,6 +435,7 @@ function createSurface(doc, win, container, ctx) {
     root,
     setMode,
     setState,
+    reflowWhale: () => safe(() => whaleFx && whaleFx.reflow && whaleFx.reflow()),
     leap,
     getMode: () => mode,
     destroy() {
@@ -633,6 +696,31 @@ function createPanel(doc, win, api) {
     leapRow.appendChild(resetButton)
     panel.appendChild(leapRow)
 
+    const fishRow = doc.createElement('div')
+    fishRow.className = 'en-p-row'
+    const fishLabel = doc.createElement('span')
+    fishLabel.className = 'en-p-lab'
+    fishLabel.textContent = '鲸鱼大小'
+    const fishWrap = doc.createElement('span')
+    fishWrap.className = 'en-p-slider'
+    const fishInput = doc.createElement('input')
+    fishInput.type = 'range'
+    fishInput.min = '50'
+    fishInput.max = '200'
+    fishInput.step = '10'
+    const fishVal = doc.createElement('b')
+    fishVal.className = 'en-p-val'
+    fishInput.addEventListener('input', () => {
+      const v = Number(fishInput.value) / 100
+      fishVal.textContent = v.toFixed(1) + 'x'
+      api.setFish(v)
+    })
+    fishWrap.appendChild(fishInput)
+    fishWrap.appendChild(fishVal)
+    fishRow.appendChild(fishLabel)
+    fishRow.appendChild(fishWrap)
+    panel.appendChild(fishRow)
+
     const asec = doc.createElement('div')
     asec.className = 'en-p-sec'
     asec.textContent = '运行'
@@ -686,6 +774,9 @@ function createPanel(doc, win, api) {
       const tint = api.getTint()
       tintInput.value = String(tint)
       tintVal.textContent = String(tint)
+      const fish = api.getFish ? api.getFish() : 1
+      fishInput.value = String(Math.round(fish * 100))
+      fishVal.textContent = fish.toFixed(1) + 'x'
       state.textContent = api.state()
     }
 
@@ -781,6 +872,13 @@ function readWhale(win) {
   }, true)
 }
 
+function readFish(win) {
+  return safe(() => {
+    const raw = Number(win.localStorage.getItem(FISH_KEY))
+    return Number.isFinite(raw) && raw >= 0.5 && raw <= 2 ? raw : 1
+  }, 1)
+}
+
 function readTint(win) {
   return safe(() => {
     const raw = Number(win.localStorage.getItem(TINT_KEY))
@@ -820,6 +918,13 @@ function createAdapter(doc, win) {
         leap: () => safe(() => surface.leap()),
         getTint: () => readTint(win),
         getWhale: () => readWhale(win),
+        getFish: () => readFish(win),
+        setFish(v) {
+          const next = Math.min(2, Math.max(0.5, Number(v) || 1))
+          safe(() => win.localStorage.setItem(FISH_KEY, String(next)))
+          safe(() => surface.reflowWhale())
+          if (panel) panel.refresh()
+        },
         setWhale(on) {
           safe(() => win.localStorage.setItem(WHALE_KEY, on ? '1' : '0'))
           if (panel) panel.refresh()
@@ -827,6 +932,8 @@ function createAdapter(doc, win) {
         reset() {
           safe(() => win.localStorage.setItem(TINT_KEY, '72'))
           safe(() => win.localStorage.setItem(WHALE_KEY, '1'))
+          safe(() => win.localStorage.setItem(FISH_KEY, '1'))
+          safe(() => surface.reflowWhale())
           ensureSurface(doc, 72)
           if (panel) panel.refresh()
         },

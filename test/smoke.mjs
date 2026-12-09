@@ -56,6 +56,14 @@ function makeNode(tag) {
       if (this.parentNode) this.parentNode.removeChild(this)
     },
   }
+  Object.defineProperty(node, 'className', {
+    get() {
+      return this._attrs.class || ''
+    },
+    set(v) {
+      this._attrs.class = String(v)
+    },
+  })
   Object.defineProperty(node, 'firstChild', {
     get() {
       return this.children[0] || null
@@ -200,6 +208,14 @@ function makeHost(log) {
   return host
 }
 
+function kids(node) {
+  return node && node.children ? Array.prototype.slice.call(node.children) : []
+}
+
+function byClass(node, cls) {
+  return kids(node).filter((n) => String(n.getAttribute('class') || '').split(' ').indexOf(cls) >= 0)
+}
+
 function countCells(node) {
   return node.children.length
 }
@@ -219,7 +235,18 @@ async function scenarioStandalone() {
   check('独立模式挂了 stage', Boolean(stage))
   const root = stage && stage.children[0]
   check('独立模式有能量根节点', Boolean(root) && root.getAttribute('class') === 'en-root')
-  check('三门光层 + 鱼 + 鲸鱼画布', root ? countCells(root) === 6 : false, root ? String(countCells(root)) : 'no root')
+  const layers = ['a', 'b', 'c', 'd'].map((k) => byClass(root, 'en-layer').filter((n) => String(n.getAttribute('class')).split(' ').indexOf(k) >= 0).length)
+  check('四层漂移光', root ? layers.every((n) => n === 1) : false, root ? layers.join(',') : 'no root')
+  check('光带/点阵/双层交叠', root
+    ? byClass(root, 'en-sheen').length === 1 && byClass(root, 'en-dots').length === 1 && byClass(root, 'en-cross').length === 2
+    : false)
+  const fishNode = byClass(root, 'en-fish')[0]
+  const canvasNode = byClass(root, 'en-whale-canvas')[0]
+  const splashNode = byClass(fishNode, 'en-splash')[0]
+  check('鱼 + 鲸鱼画布 + 水花', Boolean(fishNode) && Boolean(canvasNode) && Boolean(splashNode),
+    root ? kids(root).map((n) => n.getAttribute('class')).join('|') : 'no root')
+  const floats = byClass(root, 'en-float')[0]
+  check('上浮光点 6 个', Boolean(floats) && kids(floats).length === 6, floats ? String(kids(floats).length) : 'none')
   check('档位属性已写', root && ['full', 'balanced', 'low'].includes(root.getAttribute('data-en-mode')))
   check('样式表已注入', Boolean(win.document.getElementById('dsh-energy-skin-css')))
 }
