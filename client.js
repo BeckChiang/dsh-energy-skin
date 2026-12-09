@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.1.0'
+const SKIN_VERSION = '0.1.1'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const STYLE_ID = 'dsh-energy-skin-css'
 
@@ -259,6 +259,60 @@ function createMachine(surface, win) {
   }
 }
 
+/**
+ * 表面层。画布底色由管理器让成透明后，如果界面面板仍按主题 token 画不透明底，
+ * 舞台就会被整片盖住——这正是「挂上了但看不见」的成因。这里把最外层的界面
+ * 表面换成半透明染色（和海洋皮肤同一思路，但更轻、更暗，适配能量的近黑底）。
+ */
+const SURFACE_ID = 'dsh-energy-surfaces'
+
+function surfaceCss() {
+  const dark = 'rgba(9, 11, 14, 0.72)'
+  const darkSoft = 'rgba(12, 15, 19, 0.74)'
+  const light = 'rgba(252, 251, 249, 0.88)'
+  const lightSoft = 'rgba(248, 247, 245, 0.90)'
+  return `
+html, body { background-color: transparent !important; }
+body #root {
+  --dsw-alias-bg-base: ${light} !important;
+  --dsw-alias-bg-layer-1: ${lightSoft} !important;
+  --dsw-alias-bg-layer-2: ${lightSoft} !important;
+  --dsw-alias-bg-layer-3: ${lightSoft} !important;
+  --dsw-alias-bg-module-platform: ${lightSoft} !important;
+  --dsw-alias-bg-multi-select: ${lightSoft} !important;
+  --dsw-specific-sidebar-fill: ${lightSoft} !important;
+  --dsw-specific-selector: ${lightSoft} !important;
+}
+body[data-ds-dark-theme] #root {
+  --dsw-alias-bg-base: ${dark} !important;
+  --dsw-alias-bg-layer-1: ${darkSoft} !important;
+  --dsw-alias-bg-layer-2: ${darkSoft} !important;
+  --dsw-alias-bg-layer-3: ${darkSoft} !important;
+  --dsw-alias-bg-module-platform: ${darkSoft} !important;
+  --dsw-alias-bg-multi-select: ${darkSoft} !important;
+  --dsw-specific-sidebar-fill: ${darkSoft} !important;
+  --dsw-specific-selector: ${darkSoft} !important;
+}
+`
+}
+
+function ensureSurface(doc) {
+  safe(() => {
+    if (doc.getElementById(SURFACE_ID)) return
+    const style = doc.createElement('style')
+    style.setAttribute('id', SURFACE_ID)
+    style.textContent = surfaceCss()
+    ;(doc.head || doc.documentElement).appendChild(style)
+  })
+}
+
+function dropSurface(doc) {
+  safe(() => {
+    const style = doc.getElementById(SURFACE_ID)
+    if (style && style.parentNode) style.parentNode.removeChild(style)
+  })
+}
+
 function createAdapter(doc, win) {
   let machine = null
   return {
@@ -270,6 +324,7 @@ function createAdapter(doc, win) {
     mount(stage, ctx) {
       const surface = createSurface(doc, win, stage, ctx || {})
       machine = createMachine(surface, win)
+      ensureSurface(doc)
       // 挂载现场的取证信息：管理器面板的「诊断」行会读它，用来区分
       // 「没挂上」「挂上了但容器是 0x0」「挂上且可见」。
       safe(() => {
@@ -295,6 +350,7 @@ function createAdapter(doc, win) {
           if (machine) machine.stop()
           machine = null
           surface.destroy()
+          dropSurface(doc)
         },
       }
     },
