@@ -1,0 +1,415 @@
+// Client half of @beckchiang/dsh-energy-skin.
+//
+// 设计目标（详见 docs/DESIGN.md）：
+//   · 把「能量」当成唯一隐喻：半透明光层 + 色相偏移的 1+1=3 交叠高光，不用满屏
+//     装饰；DSH 自己的正文/输入框/毛玻璃全部原样保留，皮肤只画在最底层。
+//   · 重用 DSH 新会话头图「鲸鱼跃出」的技法（1.6s 的形变/摆动节律），换成像素鲸，
+//     在每次回答落定时跃一次，空态进入时也跃一次。
+//   · 三档省电：full / balanced / low。low 档零常驻动画，只留静态光晕与一次性的
+//     淡入——移动端、Linux 低配、电池模式都可用。
+//
+// 运行方式：
+//   1. 有 @beckchiang/dsh-skin-manager 时：register 一份适配器，挂载/销毁/切档
+//      全交给宿主（契约见 skin-manager 的 docs/CONTRACT.md）。
+//   2. 没有管理器时：独立模式自己挂一层 stage；开关是 localStorage
+//      `dsh.energy.enabled`（缺省开，写 '0' 关）。两者不会同时存在。
+//
+// 所有 DOM / storage / 回调都包了 try/catch：皮肤坏掉也不能影响 DSH 本身。
+
+const MODULE_ID = '@beckchiang/dsh-energy-skin'
+const SKIN_ID = 'energy'
+const SKIN_NAME = '能量（Google AI 时代）'
+const SKIN_VERSION = '0.1.0'
+const ENABLED_KEY = 'dsh.energy.enabled'
+const STYLE_ID = 'dsh-energy-skin-css'
+
+// 9×5 像素鲸：'#' 身体、'o' 眼睛、'.' 透明。朝右，尾巴在左。
+const PIXEL_ROWS = ['#........', '##..###..', '#########', '.###o###.', '..#####..']
+
+const CSS = [
+  '.en-root{position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:layout paint;z-index:0;isolation:isolate;',
+  'background:radial-gradient(120% 90% at 15% 8%,#1a0f2c 0%,transparent 55%),radial-gradient(120% 100% at 88% 12%,#04222f 0%,transparent 62%),#05060a}',
+  '.en-layer{position:absolute;inset:-25%;filter:blur(64px);opacity:.5;mix-blend-mode:screen;will-change:transform,opacity}',
+  '.en-layer.a{background:radial-gradient(34% 30% at 30% 36%,#ff4d6d 0%,rgba(255,77,109,0) 70%);animation:en-drift-a 26s ease-in-out infinite}',
+  '.en-layer.b{background:radial-gradient(40% 34% at 70% 56%,#2f7dff 0%,rgba(47,125,255,0) 70%);animation:en-drift-b 31s ease-in-out infinite}',
+  '.en-cross{position:absolute;inset:0;mix-blend-mode:screen;opacity:.55;filter:blur(46px);',
+  'background:radial-gradient(26% 22% at 52% 46%,rgba(0,229,212,.5) 0%,rgba(0,229,212,0) 72%);animation:en-breathe 9s ease-in-out infinite}',
+  '.en-root[data-en="thinking"] .en-cross{animation-duration:3.2s;opacity:.72}',
+  '.en-root[data-en="thinking"] .en-layer{opacity:.62}',
+  '.en-root[data-en="responding"] .en-layer{opacity:.78}',
+  '.en-root[data-en="responding"] .en-cross{opacity:.95;filter:blur(34px)}',
+  '.en-root[data-en="ready"] .en-cross{opacity:.85}',
+  '.en-fish{position:absolute;left:50%;bottom:7%;width:0;height:0}',
+  '.en-whale{display:grid;grid-template-columns:repeat(9,6px);grid-auto-rows:6px;color:#e6f6ff;opacity:.85;',
+  'filter:drop-shadow(0 0 12px rgba(0,229,212,.4));translate:-50% 0}',
+  '.en-whale i{display:block;width:6px;height:6px}',
+  '.en-whale i.b{background:currentColor}',
+  '.en-whale i.e{background:#04121c}',
+  '.en-splash{position:absolute;left:50%;bottom:0;width:0;height:0;translate:-50% 0}',
+  '.en-splash i{position:absolute;width:5px;height:5px;background:#9fe9ff;opacity:0}',
+  '@keyframes en-drift-a{0%,100%{transform:translate3d(-2%,1%,0) scale(1)}50%{transform:translate3d(4%,-3%,0) scale(1.08)}}',
+  '@keyframes en-drift-b{0%,100%{transform:translate3d(3%,-2%,0) scale(1.05)}50%{transform:translate3d(-3%,3%,0) scale(1)}}',
+  '@keyframes en-breathe{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:.8;transform:scale(1.06)}}',
+  '@keyframes en-leap{0%{translate:0 0;rotate:0deg;opacity:0}12%{opacity:1}45%{translate:0 -92px;rotate:-12deg}',
+  '60%{translate:0 -104px;rotate:-4deg}85%{translate:0 0;rotate:8deg;opacity:1}100%{opacity:0}}',
+  '@keyframes en-splash{0%{opacity:0;transform:translate(0,0)}20%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),-18px)}}',
+  '.en-fish--leap .en-whale{animation:en-leap 1.15s cubic-bezier(.22,.8,.3,1)}',
+  '.en-fish--leap .en-splash i{animation:en-splash .8s ease-out}',
+  '.en-splash i:nth-child(1){--dx:-14px;animation-delay:0s}',
+  '.en-splash i:nth-child(2){--dx:0px;animation-delay:.06s}',
+  '.en-splash i:nth-child(3){--dx:14px;animation-delay:.12s}',
+  '.en-root[data-en-mode="balanced"] .en-layer{filter:blur(44px);opacity:.42}',
+  '.en-root[data-en-mode="balanced"] .en-cross{filter:blur(40px)}',
+  '.en-root[data-en-mode="low"] .en-layer,.en-root[data-en-mode="low"] .en-cross{animation:none;filter:blur(40px);opacity:.34}',
+  '.en-root[data-en-mode="low"] .en-cross{opacity:.3}',
+  '.en-root[data-en-mode="low"] .en-whale{filter:none;opacity:.62}',
+  '.en-root[data-en-mode="low"] .en-fish--leap .en-whale{animation:en-blink .45s ease-out}',
+  '.en-root[data-en-mode="low"] .en-fish--leap .en-splash i{animation:none}',
+  '@keyframes en-blink{0%{opacity:.2}40%{opacity:.9}100%{opacity:.62}}',
+  '.en-root[data-en-motion="off"] .en-layer,.en-root[data-en-motion="off"] .en-cross{animation:none}',
+  '.en-root[data-en-motion="off"] .en-fish--leap .en-whale{animation:en-blink .5s ease-out}',
+  '.en-root[data-en-motion="off"] .en-fish--leap .en-splash i{animation:none}',
+].join('')
+
+function safe(fn, fallback) {
+  try {
+    return fn()
+  } catch (_) {
+    return fallback
+  }
+}
+
+function ensureStyle(doc) {
+  return safe(() => {
+    if (doc.getElementById(STYLE_ID)) return true
+    const style = doc.createElement('style')
+    style.setAttribute('id', STYLE_ID)
+    style.dataset = style.dataset || {}
+    style.setAttribute('data-plugin', 'dsh-energy-skin')
+    style.textContent = CSS
+    doc.head.appendChild(style)
+    return true
+  }, false)
+}
+
+function readChoice(win) {
+  return safe(() => {
+    const raw = win.localStorage.getItem('dsh.skin.mode')
+    return raw === 'full' || raw === 'balanced' || raw === 'low' ? raw : 'auto'
+  }, 'auto')
+}
+
+function detectMode(win) {
+  return safe(() => {
+    const choice = readChoice(win)
+    if (choice !== 'auto') return choice
+    if (win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'low'
+    if (win.matchMedia && win.matchMedia('(pointer: coarse)').matches) return 'low'
+    const cores = win.navigator && win.navigator.hardwareConcurrency
+    if (typeof cores === 'number' && cores <= 4) return 'balanced'
+    return 'full'
+  }, 'balanced')
+}
+
+function prefersReducedMotion(win) {
+  return safe(() => Boolean(win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches), false)
+}
+
+/** 在给定容器里铺一层能量舞台，返回句柄（destroy / setMode / leap / setState）。 */
+function createSurface(doc, win, container, ctx) {
+  const root = doc.createElement('div')
+  root.setAttribute('class', 'en-root')
+  root.setAttribute('data-en', 'idle')
+
+  const base = doc.createElement('div')
+  base.setAttribute('class', 'en-base')
+  root.appendChild(base)
+
+  for (const name of ['a', 'b']) {
+    const layer = doc.createElement('div')
+    layer.setAttribute('class', 'en-layer ' + name)
+    root.appendChild(layer)
+  }
+
+  const cross = doc.createElement('div')
+  cross.setAttribute('class', 'en-cross')
+  root.appendChild(cross)
+
+  const fish = doc.createElement('div')
+  fish.setAttribute('class', 'en-fish')
+  const whale = doc.createElement('div')
+  whale.setAttribute('class', 'en-whale')
+  for (const row of PIXEL_ROWS) {
+    for (const cell of row) {
+      const dot = doc.createElement('i')
+      if (cell === '#') dot.setAttribute('class', 'b')
+      else if (cell === 'o') dot.setAttribute('class', 'e')
+      whale.appendChild(dot)
+    }
+  }
+  const splash = doc.createElement('div')
+  splash.setAttribute('class', 'en-splash')
+  for (let i = 0; i < 3; i += 1) splash.appendChild(doc.createElement('i'))
+  fish.appendChild(whale)
+  fish.appendChild(splash)
+  root.appendChild(fish)
+  container.appendChild(root)
+
+  let mode = ctx && ctx.mode ? ctx.mode : detectMode(win)
+  let motionOff = Boolean(ctx && ctx.reducedMotion) || prefersReducedMotion(win)
+  let leapTimer = 0
+  let destroyed = false
+
+  function applyAttrs() {
+    if (destroyed) return
+    root.setAttribute('data-en-mode', mode)
+    root.setAttribute('data-en-motion', motionOff ? 'off' : 'on')
+  }
+
+  function leap() {
+    if (destroyed || mode === 'low' || motionOff) {
+      // 低端/无障碍路径不做位移，只闪一下，保证「回答落定」有可感知反馈。
+      root.setAttribute('data-en', 'ready')
+      win.setTimeout(() => safe(() => root.setAttribute('data-en', 'idle')), 620)
+      return
+    }
+    if (leapTimer) win.clearTimeout(leapTimer)
+    safe(() => fish.setAttribute('class', 'en-fish en-fish--leap'))
+    leapTimer = win.setTimeout(() => {
+      leapTimer = 0
+      safe(() => fish.setAttribute('class', 'en-fish'))
+    }, 1250)
+  }
+
+  function setMode(next) {
+    if (next !== 'full' && next !== 'balanced' && next !== 'low') return false
+    mode = next
+    applyAttrs()
+    return true
+  }
+
+  function setState(next) {
+    if (destroyed) return
+    safe(() => root.setAttribute('data-en', next))
+  }
+
+  applyAttrs()
+
+  return {
+    root,
+    setMode,
+    setState,
+    leap,
+    getMode: () => mode,
+    destroy() {
+      destroyed = true
+      if (leapTimer) safe(() => win.clearTimeout(leapTimer))
+      safe(() => {
+        if (root.parentNode) root.parentNode.removeChild(root)
+      })
+    },
+  }
+}
+
+/** 状态机：tokenUsage 增长 → responding；静默 1.1s → ready + 鲸跃；再 1.8s → idle。 */
+function createMachine(surface, win) {
+  let last = 0
+  let quiet = 0
+  let settle = 0
+
+  function clearTimers() {
+    if (quiet) safe(() => win.clearTimeout(quiet))
+    if (settle) safe(() => win.clearTimeout(settle))
+    quiet = 0
+    settle = 0
+  }
+
+  function pulse(tokens) {
+    const n = typeof tokens === 'number' && tokens > 0 ? tokens : 0
+    if (n <= last) return
+    last = n
+    surface.setState('responding')
+    clearTimers()
+    quiet = win.setTimeout(() => {
+      quiet = 0
+      surface.setState('ready')
+      surface.leap()
+      settle = win.setTimeout(() => {
+        settle = 0
+        surface.setState('idle')
+      }, 1800)
+    }, 1100)
+  }
+
+  function thinking() {
+    surface.setState('thinking')
+  }
+
+  return {
+    pulse,
+    thinking,
+    reset() {
+      last = 0
+      clearTimers()
+      surface.setState('idle')
+    },
+    stop: clearTimers,
+  }
+}
+
+function createAdapter(doc, win) {
+  let machine = null
+  return {
+    id: SKIN_ID,
+    name: SKIN_NAME,
+    version: SKIN_VERSION,
+    provider: '@beckchiang/dsh-energy-skin',
+    capabilities: { powerModes: ['full', 'balanced', 'low'] },
+    mount(stage, ctx) {
+      const surface = createSurface(doc, win, stage, ctx || {})
+      machine = createMachine(surface, win)
+      // 空态进入时跃一次：皮肤刚挂上时给一个「系统在呼吸」的信号。
+      safe(() => {
+        win.setTimeout(() => {
+          if (machine) surface.leap()
+        }, 700)
+      })
+      return {
+        setMode(mode) {
+          surface.setMode(mode)
+        },
+        destroy() {
+          if (machine) machine.stop()
+          machine = null
+          surface.destroy()
+        },
+      }
+    },
+    /** 供桥接组件调用：本轮输出 token 数 */
+    pulse(tokens) {
+      if (machine) machine.pulse(tokens)
+    },
+  }
+}
+
+function isEnabled(win) {
+  return safe(() => {
+    const raw = win.localStorage.getItem(ENABLED_KEY)
+    return raw !== '0' && raw !== 'off' && raw !== 'false'
+  }, true)
+}
+
+/** 独立模式：自己挂一层全屏 stage（管理器缺席时的路径）。 */
+function mountStandalone(doc, win, adapter) {
+  if (!isEnabled(win)) return null
+  ensureStyle(doc)
+  const stage = doc.createElement('div')
+  stage.setAttribute('id', 'dsh-energy-standalone')
+  stage.setAttribute(
+    'style',
+    'position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:layout paint;',
+  )
+  const body = doc.body
+  safe(() => body.insertBefore(stage, body.firstChild || null))
+  const ctx = { mode: detectMode(win), reducedMotion: prefersReducedMotion(win) }
+  const handle = adapter.mount(stage, ctx)
+  return {
+    handle,
+    destroy() {
+      safe(() => handle.destroy())
+      safe(() => {
+        if (stage.parentNode) stage.parentNode.removeChild(stage)
+      })
+    },
+  }
+}
+
+window.__ModuleLoader__.load({
+  id: MODULE_ID,
+  factory(require) {
+    const React = require('react')
+
+    // 桥接：从 composer dock 的插槽里读本会话 tokenUsage，推给状态机。
+    // 拿不到 projection 时什么都不做——皮肤退回纯静态光层，不报错。
+    function EnergyPulse(props) {
+      const useProjection = props && props.useProjection
+      const usage = typeof useProjection === 'function' ? useProjection('tokenUsage') : undefined
+      const tokens = usage && typeof usage.outputTokens === 'number' ? usage.outputTokens : 0
+      React.useEffect(() => {
+        try {
+          if (typeof window.__energySkinPulse === 'function') window.__energySkinPulse(tokens)
+        } catch (_) {
+          /* 忽略 */
+        }
+      }, [tokens])
+      return null
+    }
+
+    return {
+      name: MODULE_ID,
+      inject: ['slots'],
+      apply(ctx) {
+        const doc = window.document
+        const win = window
+        ensureStyle(doc)
+
+        const adapter = createAdapter(doc, win)
+
+        window.__energySkinPulse = (tokens) => adapter.pulse(tokens)
+        window.__energySkin = {
+          id: SKIN_ID,
+          enable() {
+            safe(() => win.localStorage.setItem(ENABLED_KEY, '1'))
+            return true
+          },
+          disable() {
+            safe(() => win.localStorage.setItem(ENABLED_KEY, '0'))
+            return true
+          },
+          leap() {
+            safe(() => adapter.pulse(1))
+          },
+        }
+
+        const host = safe(() => window.__DSHSkinHost, null)
+        let standalone = null
+
+        if (host && typeof host.register === 'function') {
+          safe(() => host.register(adapter))
+        } else {
+          standalone = safe(() => mountStandalone(doc, win, adapter), null)
+          const onReady = () => {
+            safe(() => {
+              if (standalone) {
+                standalone.destroy()
+                standalone = null
+              }
+            })
+            safe(() => {
+              const ready = window.__DSHSkinHost
+              if (ready && typeof ready.register === 'function') ready.register(adapter)
+            })
+          }
+          safe(() => window.addEventListener('dsh-skin-host-ready', onReady))
+        }
+
+        // 省电档变化时同步到独立模式的舞台（托管模式下宿主会调 handle.setMode）。
+        safe(() =>
+          window.addEventListener('dsh-skin-mode', (event) => {
+            const mode = event && event.detail && event.detail.mode
+            if (mode && standalone) safe(() => standalone.handle.setMode(mode))
+          }),
+        )
+
+        safe(() =>
+          ctx.slots.inject('conversation.composer.dock', () =>
+            ctx.slots.register(
+              { name: 'conversation.composer.dock', id: 'energy-skin-pulse', order: 950 },
+              EnergyPulse,
+            ),
+          ),
+        )
+      },
+    }
+  },
+})

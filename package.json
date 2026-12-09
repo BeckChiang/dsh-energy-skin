@@ -1,0 +1,43 @@
+{
+  "name": "@beckchiang/dsh-energy-skin",
+  "version": "0.1.0",
+  "description": "Google AI-era 'energy' skin for DeepSeek Harness: translucent energy layers, hue-shift 1+1=3 highlights, a pixel whale that leaps when an answer lands, and real low-power modes. Works standalone or under @beckchiang/dsh-skin-manager.",
+  "type": "module",
+  "license": "MIT",
+  "author": "BeckChiang",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "deepseek",
+    "skin",
+    "theme",
+    "background",
+    "google",
+    "power-saving"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "docs/DESIGN.md",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}

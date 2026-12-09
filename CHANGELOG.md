@@ -1,0 +1,17 @@
+# Changelog
+
+本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号用语义化版本。
+
+## [0.1.0] - 2026-12-09
+
+首个版本：Google「能量」风格的 DSH 皮肤。
+
+### 新增
+
+- 三层能量舞台：暖/冷双光团（26s / 31s 漂移）+ `screen` 混合的 1+1=3 青色交叠高光。
+- 四态状态机（`idle / thinking / responding / ready`），由 `conversation.composer.dock` 插槽的 `tokenUsage.outputTokens` 驱动，静默 1.1s 判定回答落定。
+- 像素鲸（9×5 网格）与三粒水花：回答落定与空态进入时跃一次；节律参考 DSH 新会话头图的 SMIL 形变技法，字形为原创重绘。
+- 三档省电 `full / balanced / low`，`auto` 按 `prefers-reduced-motion` → `pointer: coarse` → 核数判定；`low` 档零常驻动画。
+- 独立运行：无管理器时自挂全屏 stage，开关 `localStorage['dsh.energy.enabled']`，`window.__energySkin` 提供 enable/disable/leap。
+- 接入 `@beckchiang/dsh-skin-manager` 的 `__DSHSkinHost` 契约：只 `register()`，挂载/销毁/切档交给宿主，发现宿主即销毁自己的舞台。
+- `node test/smoke.mjs`：19 项零依赖冒烟。
