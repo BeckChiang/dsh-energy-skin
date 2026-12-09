@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.3.0'
+const SKIN_VERSION = '0.3.1'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -32,76 +32,78 @@ const STYLE_ID = 'dsh-energy-skin-css'
 const PIXEL_ROWS = ['#........', '##..###..', '#########', '.###o###.', '..#####..']
 
 const CSS = [
-  // 调色：两套主题只换变量，结构完全一致。浅色取「高亮度、低饱和」，深色取「电光感」。
-  '.en-root{--en-a:#ff7d9c;--en-b:#5b9cff;--en-c:#39d7c8;--en-d:#b98cff;--en-blend:normal;--en-glow:.5;',
-  'position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:layout paint;z-index:0;isolation:isolate;',
-  'background:radial-gradient(120% 90% at 15% 8%,rgba(255,214,228,.55) 0%,transparent 58%),radial-gradient(120% 100% at 88% 12%,rgba(206,240,255,.6) 0%,transparent 64%),#fbfaf7}',
-  'body[data-ds-dark-theme] .en-root{--en-a:#ff4d6d;--en-b:#2f7dff;--en-c:#00e5d4;--en-d:#8b5cf6;--en-blend:screen;--en-glow:.75;',
-  'background:radial-gradient(120% 90% at 15% 8%,#1a0f2c 0%,transparent 55%),radial-gradient(120% 100% at 88% 12%,#04222f 0%,transparent 62%),#05060a}',
+  // 一套颜色、两套底色。混合模式一律 normal：screen/multiply 在核显上每帧都要重算合成，是之前把 GPU 跑满的主因。
+  '.en-root{--en-a:#ff6f91;--en-b:#3b82f6;--en-c:#22d3ee;--en-d:#a78bfa;--en-fish:#1e2c38;',
+  'position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:strict;z-index:0;isolation:isolate;',
+  'background:radial-gradient(120% 90% at 12% 6%,rgba(255,214,230,.85) 0%,transparent 55%),radial-gradient(120% 100% at 90% 10%,rgba(200,235,255,.9) 0%,transparent 60%),radial-gradient(90% 80% at 72% 92%,rgba(226,232,255,.7) 0%,transparent 72%),#f8f7f4}',
+  'body[data-ds-dark-theme] .en-root{--en-a:#ff3d5e;--en-b:#2b6cff;--en-c:#00e0cc;--en-d:#8b5cf6;--en-fish:#dfe9f5;',
+  'background:radial-gradient(120% 90% at 12% 6%,#2a0f22 0%,transparent 55%),radial-gradient(120% 100% at 90% 10%,#062b3a 0%,transparent 62%),radial-gradient(90% 80% at 72% 92%,#0b1030 0%,transparent 72%),#05060b}',
 
-  // 四团慢速漂移的光，色相各自轻微摆动（Google 的色相偏移）。
-  '.en-layer{position:absolute;inset:-30%;filter:blur(70px);opacity:calc(.62 * var(--en-i,1));mix-blend-mode:var(--en-blend);will-change:transform,opacity;transform:translate3d(0,0,0);',
-  'translate:calc(var(--en-mx,0) * var(--en-depth,1) * 14px) calc(var(--en-my,0) * var(--en-depth,1) * 14px)}',
-  '.en-layer.a{background:radial-gradient(34% 30% at 30% 36%,var(--en-a) 0%,transparent 70%);animation:en-drift-a var(--en-dur-a,26s) ease-in-out infinite,en-hue-a var(--en-dur-ha,41s) linear infinite;translate:calc(var(--en-mx,0) * var(--en-depth,1) * 26px) calc(var(--en-my,0) * var(--en-depth,1) * 26px)}',
-  '.en-layer.b{background:radial-gradient(40% 34% at 70% 56%,var(--en-b) 0%,transparent 70%);animation:en-drift-b var(--en-dur-b,31s) ease-in-out infinite,en-hue-b var(--en-dur-hb,53s) linear infinite;translate:calc(var(--en-mx,0) * var(--en-depth,1) * -22px) calc(var(--en-my,0) * var(--en-depth,1) * -22px)}',
-  '.en-layer.c{background:radial-gradient(26% 24% at 62% 18%,var(--en-d) 0%,transparent 72%);opacity:calc(.34 * var(--en-i,1));animation:en-drift-c var(--en-dur-c,37s) ease-in-out infinite;translate:calc(var(--en-mx,0) * var(--en-depth,1) * 12px) calc(var(--en-my,0) * var(--en-depth,1) * 12px)}',
-  '.en-layer.d{background:radial-gradient(30% 26% at 22% 74%,var(--en-c) 0%,transparent 72%);opacity:calc(.3 * var(--en-i,1));animation:en-drift-d var(--en-dur-d,45s) ease-in-out infinite;translate:calc(var(--en-mx,0) * var(--en-depth,1) * -16px) calc(var(--en-my,0) * var(--en-depth,1) * -16px)}',
+  // 四层漂移光：只做 transform + opacity（合成层里搬纹理，最省），模糊是静态的，不参与动画。
+  '.en-layer{position:absolute;inset:-18%;filter:blur(54px);opacity:calc(.7 * var(--en-i,1) * var(--en-lights,1));',
+  'will-change:transform;transform:translate3d(0,0,0);transition:opacity .35s ease}',
+  '.en-layer.a{background:radial-gradient(38% 34% at 30% 34%,var(--en-a) 0%,transparent 72%);animation:en-drift-a var(--en-dur-a,22s) ease-in-out infinite;',
+  'translate:calc(var(--en-mx,0) * var(--en-depth,1) * 34px) calc(var(--en-my,0) * var(--en-depth,1) * 34px)}',
+  '.en-layer.b{background:radial-gradient(42% 36% at 70% 56%,var(--en-b) 0%,transparent 72%);animation:en-drift-b var(--en-dur-b,27s) ease-in-out infinite;',
+  'translate:calc(var(--en-mx,0) * var(--en-depth,1) * -30px) calc(var(--en-my,0) * var(--en-depth,1) * -30px)}',
+  '.en-layer.c{background:radial-gradient(30% 26% at 64% 16%,var(--en-d) 0%,transparent 74%);opacity:calc(.5 * var(--en-i,1) * var(--en-lights,1));',
+  'animation:en-drift-c var(--en-dur-c,33s) ease-in-out infinite;translate:calc(var(--en-mx,0) * var(--en-depth,1) * 18px) calc(var(--en-my,0) * var(--en-depth,1) * 18px)}',
+  '.en-layer.d{background:radial-gradient(34% 30% at 20% 76%,var(--en-c) 0%,transparent 74%);opacity:calc(.42 * var(--en-i,1) * var(--en-lights,1));',
+  'animation:en-drift-d var(--en-dur-d,38s) ease-in-out infinite;translate:calc(var(--en-mx,0) * var(--en-depth,1) * -22px) calc(var(--en-my,0) * var(--en-depth,1) * -22px)}',
 
-  // 1+1=3：两团光交汇处第三种高光，位置缓慢游走。
-  '.en-cross{position:absolute;inset:0;mix-blend-mode:var(--en-blend);opacity:.7;filter:blur(46px);',
-  'background:radial-gradient(26% 22% at 52% 46%,var(--en-c) 0%,transparent 72%);animation:en-breathe 9s ease-in-out infinite,en-cross-walk var(--en-dur-cross,19s) ease-in-out infinite}',
-  '.en-cross.b{background:radial-gradient(18% 16% at 40% 60%,var(--en-a) 0%,transparent 74%);opacity:.3;animation:en-breathe 13s ease-in-out infinite reverse,en-cross-walk 27s ease-in-out infinite reverse}',
+  // 旋转光带：模糊静态，只有 rotate 在动。
+  '.en-sheen{position:absolute;inset:-25%;opacity:calc(.22 * var(--en-i,1) * var(--en-sheen,1));filter:blur(26px);',
+  'background:conic-gradient(from 210deg at 50% 50%,transparent 0deg,var(--en-b) 46deg,transparent 96deg,transparent 186deg,var(--en-a) 226deg,transparent 276deg);',
+  'animation:en-sheen var(--en-dur-sheen,36s) linear infinite}',
 
-  // 斜向光带 + 细点阵，给纯渐变一点「材质」。
-  '.en-sheen{position:absolute;inset:-40%;opacity:.18;mix-blend-mode:var(--en-blend);',
-  'background:conic-gradient(from 210deg at 50% 50%,transparent 0deg,var(--en-b) 40deg,transparent 90deg,transparent 180deg,var(--en-a) 220deg,transparent 270deg);',
-  'filter:blur(38px);animation:en-sheen var(--en-dur-sheen,44s) linear infinite}',
-  '.en-dots{position:absolute;inset:0;opacity:.35;background-image:radial-gradient(currentColor 1px,transparent 1.4px);',
-  'background-size:22px 22px;color:rgba(60,90,120,.16);-webkit-mask-image:radial-gradient(70% 60% at 50% 45%,#000 0%,transparent 78%)}',
-  'body[data-ds-dark-theme] .en-dots{color:rgba(150,200,255,.12)}',
+  // 细点阵：两套底色都用可见的对比度。
+  '.en-dots{position:absolute;inset:0;opacity:calc(.65 * var(--en-i,1) * var(--en-dots,1));',
+  'background-image:radial-gradient(currentColor 1.6px,transparent 2.1px);background-size:16px 16px;color:rgba(28,58,96,.34);',
+  '-webkit-mask-image:radial-gradient(75% 65% at 50% 45%,#000 0%,transparent 80%)}',
+  'body[data-ds-dark-theme] .en-dots{color:rgba(170,215,255,.26)}',
 
-  // 上浮的光点，低功耗与减少动态时整组隐藏。
+  // 上浮光点：14 颗，4px 带光晕，9 秒一轮。
   '.en-float{position:absolute;inset:0}',
-  '.en-float i{position:absolute;bottom:-10px;width:3px;height:3px;border-radius:50%;background:var(--en-c);opacity:0;',
-  'box-shadow:0 0 10px var(--en-c);animation:en-rise 14s linear infinite}',
-  '.en-float i:nth-child(1){left:12%;animation-delay:0s;background:var(--en-a);box-shadow:0 0 10px var(--en-a)}',
-  '.en-float i:nth-child(2){left:28%;animation-delay:3.4s}',
-  '.en-float i:nth-child(3){left:47%;animation-delay:6.1s;background:var(--en-b);box-shadow:0 0 10px var(--en-b)}',
-  '.en-float i:nth-child(4){left:64%;animation-delay:1.7s}',
-  '.en-float i:nth-child(5){left:79%;animation-delay:8.2s;background:var(--en-d);box-shadow:0 0 10px var(--en-d)}',
-  '.en-float i:nth-child(6){left:91%;animation-delay:4.6s}',
+  '.en-float i{position:absolute;bottom:-12px;width:4px;height:4px;border-radius:50%;background:currentColor;color:var(--en-c);opacity:0;',
+  'box-shadow:0 0 12px 2px currentColor;animation:en-rise var(--en-dur-rise,9s) linear infinite}',
+  '.en-float i:nth-child(4n+1){color:var(--en-a)}',
+  '.en-float i:nth-child(4n+2){color:var(--en-b)}',
+  '.en-float i:nth-child(4n+3){color:var(--en-d)}',
+  '.en-float i:nth-child(4n){width:3px;height:3px}',
 
-  '.en-fish{position:absolute;left:50%;bottom:7%;width:0;height:0;display:none}',
-  '.en-whale-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--en-fish,#1e2c38)}',
-  'body[data-ds-dark-theme] .en-whale-canvas{color:var(--en-fish,#cdd9e6)}',
+  // 交叠高光（1+1=3）：两团光在交汇处混合出第三种颜色，位置缓慢游走。
+  '.en-cross{position:absolute;inset:0;opacity:calc(.8 * var(--en-i,1) * var(--en-cross,1));filter:blur(44px);',
+  'background:radial-gradient(30% 26% at 52% 46%,var(--en-c) 0%,transparent 74%);animation:en-breathe 8s ease-in-out infinite,en-cross-walk var(--en-dur-cross,19s) ease-in-out infinite}',
+  '.en-cross.b{background:radial-gradient(22% 20% at 40% 62%,var(--en-a) 0%,transparent 76%);opacity:calc(.45 * var(--en-i,1) * var(--en-cross,1));animation-duration:11s,calc(var(--en-dur-cross,19s) * 1.4);animation-direction:normal,reverse}',
+
+  '.en-fish{position:absolute;left:50%;bottom:7%;width:0;height:0;display:none;color:var(--en-fish)}',
+  '.en-whale-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--en-fish)}',
   '.en-root[data-whale="fallback"] .en-fish{display:block}',
-  '.en-whale{display:grid;grid-template-columns:repeat(9,6px);grid-auto-rows:6px;color:var(--en-fish,#22313f);opacity:.8;translate:-50% 0}',
+  '.en-whale{display:grid;grid-template-columns:repeat(9,6px);grid-auto-rows:6px;color:var(--en-fish);opacity:.85;translate:-50% 0}',
   '.en-whale i{display:block;width:6px;height:6px}',
   '.en-whale i.b{background:currentColor}',
   '.en-whale i.e{background:#04121c}',
   '.en-splash{position:absolute;left:50%;bottom:0;width:0;height:0;translate:-50% 0}',
-  '.en-splash i{position:absolute;width:5px;height:5px;background:var(--en-c);opacity:0}',
+  '.en-splash i{position:absolute;width:6px;height:6px;background:var(--en-c);opacity:0}',
 
-  // 状态：思考时提速、回答时光斑更亮、落定时交叠高光闪一下。
-  '.en-root[data-en="thinking"] .en-layer{opacity:calc(.66 * var(--en-i,1));animation-duration:calc(var(--en-dur-a,26s) * .46),calc(var(--en-dur-ha,41s) * .46)}',
-  '.en-root[data-en="thinking"] .en-cross{animation-duration:3.2s,calc(var(--en-dur-cross,19s) * .55);opacity:.78}',
-  '.en-root[data-en="thinking"] .en-float i{animation-duration:6s}',
-  '.en-root[data-en="responding"] .en-layer{opacity:calc(.8 * var(--en-i,1))}',
-  '.en-root[data-en="responding"] .en-cross{opacity:.95;filter:blur(32px)}',
-  '.en-root[data-en="responding"] .en-sheen{opacity:.3;animation-duration:calc(var(--en-dur-sheen,44s) * .32)}',
-  '.en-root[data-en="ready"] .en-cross{opacity:.9;background:radial-gradient(30% 26% at 52% 46%,var(--en-a) 0%,var(--en-c) 38%,transparent 74%)}',
+  // 状态：思考提速（时长打对折）、回答更亮、落定交叠变色。
+  '.en-root[data-en="thinking"] .en-layer{opacity:calc(.9 * var(--en-i,1) * var(--en-lights,1));animation-duration:calc(var(--en-dur-a,22s) * .42),calc(var(--en-dur-b,27s) * .42)}',
+  '.en-root[data-en="thinking"] .en-sheen{opacity:calc(.4 * var(--en-i,1) * var(--en-sheen,1));animation-duration:calc(var(--en-dur-sheen,36s) * .35)}',
+  '.en-root[data-en="thinking"] .en-float i{animation-duration:var(--en-dur-rise,9s)}',
+  '.en-root[data-en="responding"] .en-layer{opacity:calc(1 * var(--en-i,1) * var(--en-lights,1))}',
+  '.en-root[data-en="responding"] .en-cross{opacity:calc(1 * var(--en-i,1) * var(--en-cross,1))}',
+  '.en-root[data-en="responding"] .en-sheen{opacity:calc(.5 * var(--en-i,1) * var(--en-sheen,1));animation-duration:calc(var(--en-dur-sheen,36s) * .3)}',
+  '.en-root[data-en="ready"] .en-cross{background:radial-gradient(34% 28% at 52% 46%,var(--en-a) 0%,var(--en-c) 42%,transparent 76%)}',
 
-  '@keyframes en-drift-a{0%,100%{transform:translate3d(-2%,1%,0) scale(1)}50%{transform:translate3d(4%,-3%,0) scale(1.08)}}',
-  '@keyframes en-drift-b{0%,100%{transform:translate3d(3%,-2%,0) scale(1.05)}50%{transform:translate3d(-3%,3%,0) scale(1)}}',
-  '@keyframes en-drift-c{0%,100%{transform:translate3d(2%,2%,0) scale(.96)}50%{transform:translate3d(-4%,-2%,0) scale(1.12)}}',
-  '@keyframes en-drift-d{0%,100%{transform:translate3d(-1%,-2%,0) scale(1.04)}50%{transform:translate3d(3%,2%,0) scale(.94)}}',
-  '@keyframes en-hue-a{0%,100%{filter:blur(70px) hue-rotate(0deg)}50%{filter:blur(70px) hue-rotate(-14deg)}}',
-  '@keyframes en-hue-b{0%,100%{filter:blur(70px) hue-rotate(0deg)}50%{filter:blur(70px) hue-rotate(16deg)}}',
-  '@keyframes en-breathe{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:.8;transform:scale(1.06)}}',
-  '@keyframes en-cross-walk{0%,100%{transform:translate3d(-3%,2%,0)}33%{transform:translate3d(4%,-2%,0)}66%{transform:translate3d(1%,4%,0)}}',
+  '@keyframes en-drift-a{0%,100%{transform:translate3d(-6%,3%,0) scale(1)}50%{transform:translate3d(9%,-7%,0) scale(1.14)}}',
+  '@keyframes en-drift-b{0%,100%{transform:translate3d(7%,-5%,0) scale(1.1)}50%{transform:translate3d(-8%,7%,0) scale(.95)}}',
+  '@keyframes en-drift-c{0%,100%{transform:translate3d(5%,5%,0) scale(.94)}50%{transform:translate3d(-9%,-4%,0) scale(1.18)}}',
+  '@keyframes en-drift-d{0%,100%{transform:translate3d(-4%,-5%,0) scale(1.08)}50%{transform:translate3d(8%,5%,0) scale(.9)}}',
+  '@keyframes en-breathe{0%,100%{opacity:.62;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}',
+  '@keyframes en-cross-walk{0%,100%{transform:translate3d(-6%,3%,0)}33%{transform:translate3d(7%,-4%,0)}66%{transform:translate3d(2%,7%,0)}}',
   '@keyframes en-sheen{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}',
-  '@keyframes en-rise{0%{opacity:0;transform:translateY(0)}12%{opacity:.85}70%{opacity:.5}100%{opacity:0;transform:translateY(-78vh)}}',
-  '@keyframes en-leap{0%{translate:0 0;rotate:0deg;opacity:0}12%{opacity:1}45%{translate:0 -92px;rotate:-12deg}',
+  '@keyframes en-rise{0%{opacity:0;transform:translateY(0)}10%{opacity:.95}75%{opacity:.6}100%{opacity:0;transform:translateY(-84vh)}}',
+  '@keyframes en-leap{0%{translate:0 0;rotate:0deg;opacity:0}12%{opacity:1}45%{translate:0 -92px;rotate:-12deg}', 
   '60%{translate:0 -104px;rotate:-4deg}85%{translate:0 0;rotate:8deg;opacity:1}100%{opacity:0}}',
   '@keyframes en-splash{0%{opacity:0;transform:translate(0,0)}20%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),-18px)}}',
   '.en-fish--leap .en-whale{animation:en-leap 1.15s cubic-bezier(.22,.8,.3,1)}',
@@ -110,49 +112,42 @@ const CSS = [
   '.en-splash i:nth-child(2){--dx:0px;animation-delay:.06s}',
   '.en-splash i:nth-child(3){--dx:14px;animation-delay:.12s}',
 
-  // 档位：均衡降模糊与帧数，省电只留静态渐变。
-  '.en-root[data-en-mode="balanced"] .en-layer{filter:blur(46px);opacity:calc(.44 * var(--en-i,1));animation-duration:calc(var(--en-dur-a,26s) * 1.5),calc(var(--en-dur-ha,41s) * 1.5)}',
-  '.en-root[data-en-mode="balanced"] .en-sheen{opacity:.1}',
-  '.en-root[data-en-mode="balanced"] .en-float i{animation-duration:22s}',
-  '.en-root[data-en-mode="low"] .en-layer,.en-root[data-en-mode="low"] .en-cross,.en-root[data-en-mode="low"] .en-sheen{animation:none;filter:blur(40px);opacity:.34}',
-  '.en-root[data-en-mode="low"] .en-cross{opacity:.3}',
-  '.en-root[data-en-mode="low"] .en-sheen,.en-root[data-en-mode="low"] .en-float,.en-root[data-en-mode="low"] .en-dots{display:none}',
+  // 鼠标光斑：跟指针走的一大团柔光。
+  '.en-pointer{position:absolute;inset:0;opacity:calc(.95 * var(--en-spot,1) * var(--en-i,1));transition:opacity .4s ease;',
+  'background:radial-gradient(420px circle at var(--en-px,50%) var(--en-py,50%),color-mix(in srgb,var(--en-c) 34%,transparent) 0%,transparent 66%)}',
+
+  // 档位：均衡减层、省电只剩静态渐变。
+  '.en-root[data-en-mode="balanced"] .en-layer{filter:blur(40px);opacity:calc(.55 * var(--en-i,1) * var(--en-lights,1))}',
+  '.en-root[data-en-mode="balanced"] .en-sheen{opacity:calc(.1 * var(--en-i,1) * var(--en-sheen,1))}',
+  '.en-root[data-en-mode="balanced"] .en-float i{animation-duration:calc(var(--en-dur-rise,9s) * 1.8)}',
+  '.en-root[data-en-mode="low"] .en-layer,.en-root[data-en-mode="low"] .en-cross,.en-root[data-en-mode="low"] .en-sheen{animation:none;filter:blur(36px);opacity:calc(.4 * var(--en-i,1) * var(--en-lights,1))}',
+  '.en-root[data-en-mode="low"] .en-cross{opacity:calc(.3 * var(--en-i,1) * var(--en-cross,1))}',
+  '.en-root[data-en-mode="low"] .en-sheen,.en-root[data-en-mode="low"] .en-float,.en-root[data-en-mode="low"] .en-dots,.en-root[data-en-mode="low"] .en-pointer{display:none}',
   '.en-root[data-en-mode="low"] .en-whale{filter:none;opacity:.62}',
   '.en-root[data-en-mode="low"] .en-fish--leap .en-whale{animation:en-blink .45s ease-out}',
   '.en-root[data-en-mode="low"] .en-fish--leap .en-splash i{animation:none}',
   '@keyframes en-blink{0%{opacity:.2}40%{opacity:.9}100%{opacity:.62}}',
-  '.en-root[data-en-motion="off"] .en-layer,.en-root[data-en-motion="off"] .en-cross,.en-root[data-en-motion="off"] .en-sheen,.en-root[data-en-motion="off"] .en-float i,.en-root[data-en-motion="off"] .en-dots{animation:none}',
-  '.en-root[data-en-motion="off"] .en-fish--leap .en-whale{animation:en-blink .5s ease-out}',
-  '.en-root[data-en-motion="off"] .en-fish--leap .en-splash i{animation:none}',
+  '.en-root[data-en-motion="off"] .en-layer,.en-root[data-en-motion="off"] .en-cross,.en-root[data-en-motion="off"] .en-sheen,.en-root[data-en-motion="off"] .en-float i,.en-root[data-en-motion="off"] .en-dots,.en-root[data-en-motion="off"] .en-pointer{animation:none}',
+  '.en-root[data-en-paused="on"] *{animation-play-state:paused !important}',
 
-  // 效果开关：注册表里的每一项都能单独关掉，关掉即隐藏（页面不重载）。
+  // 每一项效果都可关（0 = 隐藏，省掉合成开销）。
   '.en-root[data-fx-lights="off"] .en-layer{display:none}',
-  '.en-root[data-fx-hue="off"] .en-layer.a,.en-root[data-fx-hue="off"] .en-layer.b{animation-name:en-drift-a,en-drift-b}',
   '.en-root[data-fx-sheen="off"] .en-sheen{display:none}',
   '.en-root[data-fx-dots="off"] .en-dots{display:none}',
   '.en-root[data-fx-floats="off"] .en-float{display:none}',
   '.en-root[data-fx-cross="off"] .en-cross{display:none}',
+  '.en-root[data-fx-spot="off"] .en-pointer{display:none}',
 
-  // 鼠标光斑：跟随指针的柔光，滑过界面时背景会「应」一下。
-  '.en-pointer{position:absolute;inset:0;opacity:0;transition:opacity .5s ease;',
-  'background:radial-gradient(340px circle at var(--en-px,50%) var(--en-py,50%),color-mix(in srgb,var(--en-c) 26%,transparent) 0%,transparent 68%)}',
-  '.en-root[data-fx-spot="on"] .en-pointer{opacity:.85}',
-  '.en-root[data-en="responding"] .en-pointer{background:radial-gradient(420px circle at var(--en-px,50%) var(--en-py,50%),color-mix(in srgb,var(--en-b) 34%,transparent) 0%,transparent 70%)}',
-
-  // 输入框光晕：贴在输入区外沿的一圈呼吸光，聚焦时更亮更大。
-  '.en-aura{position:absolute;inset:calc(-14px * var(--en-aura-size,1));border-radius:20px;pointer-events:none;z-index:0;',
-  'background:radial-gradient(70% 140% at 50% 120%,color-mix(in srgb,var(--en-b) 26%,transparent) 0%,transparent 72%);',
-  'filter:blur(16px);opacity:.55;transition:opacity .35s ease,inset .35s ease;animation:en-aura 7s ease-in-out infinite}',
-  '.en-aura-host{position:relative}',
-  '.en-aura-host:focus-within .en-aura{opacity:1;inset:calc(-22px * var(--en-aura-size,1));filter:blur(22px)}',
-  '.en-aura-host:hover .en-aura{opacity:.8}',
-  'html[data-en-composer="off"] .en-aura{display:none}',
-  'html[data-en-composer="off"] .en-aura-host:focus-within .en-aura{display:none}',
-  '@keyframes en-aura{0%,100%{opacity:.4}50%{opacity:.72}}',
-
-  // 输入区本体：聚焦时给一圈细光边，和输入框光晕同色。
+  // 输入框光晕：fixed 覆盖层，只读位置，不参与布局（不会再撑出横向滚动条）。
+  '.en-aura{position:fixed;pointer-events:none;z-index:0;border-radius:22px;',
+  'background:radial-gradient(72% 150% at 50% 118%,color-mix(in srgb,var(--en-b) 30%,transparent) 0%,transparent 72%);',
+  'filter:blur(18px);opacity:calc(.6 * var(--en-composer,1));transition:opacity .3s ease,box-shadow .3s ease;',
+  'box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--en-b) 26%,transparent);animation:en-aura 6s ease-in-out infinite}',
+  'html[data-en-composer="off"] .en-aura,html[data-en-composer="off"] .en-aura *{display:none}',
+  'body[data-ds-dark-theme] .en-aura{background:radial-gradient(72% 150% at 50% 118%,color-mix(in srgb,var(--en-c) 26%,transparent) 0%,transparent 74%)}',
+  '@keyframes en-aura{0%,100%{opacity:.45}50%{opacity:.85}}',
   'html[data-en-composer="on"] textarea:focus,html[data-en-composer="on"] [contenteditable="true"]:focus{',
-  'outline:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--en-b) 55%,transparent),0 0 18px -2px color-mix(in srgb,var(--en-b) 45%,transparent),0 0 46px -6px color-mix(in srgb,var(--en-c) 40%,transparent)}',
+  'outline:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--en-b) 60%,transparent),0 0 22px -2px color-mix(in srgb,var(--en-b) 50%,transparent),0 0 56px -8px color-mix(in srgb,var(--en-c) 45%,transparent)}',
 ].join('')
 
 function safe(fn, fallback) {
@@ -385,7 +380,7 @@ function createSurface(doc, win, container, ctx) {
 
   const floats = doc.createElement('div')
   floats.setAttribute('class', 'en-float')
-  for (let i = 0; i < 6; i += 1) floats.appendChild(doc.createElement('i'))
+  for (let i = 0; i < 14; i += 1) floats.appendChild(doc.createElement('i'))
   root.appendChild(floats)
 
   const pointer = doc.createElement('div')
@@ -429,30 +424,41 @@ function createSurface(doc, win, container, ctx) {
   function applyFx(next) {
     if (next) fx = next
     if (destroyed) return
+    const amt = (key) => {
+      const v = Number(fx[key])
+      return Number.isFinite(v) ? Math.max(0, v) : 0
+    }
     for (const def of FX_DEFS) {
-      if (def.kind !== 'toggle') continue
-      const want = fx[def.key] ? 'on' : 'off'
+      if (def.key === 'intensity' || def.key === 'speed' || def.key === 'hoverDepth' || def.key === 'composerSize') continue
+      const want = amt(def.key) > 0 ? 'on' : 'off'
       if (root.getAttribute('data-fx-' + def.key) !== want) root.setAttribute('data-fx-' + def.key, want)
     }
     const style = root.style
     if (!style || !style.setProperty) return
     const speed = Math.max(0.25, (Number(fx.speed) || 100) / 100)
-    style.setProperty('--en-i', String((Number(fx.intensity) || 100) / 100))
-    style.setProperty('--en-dur-a', (26 / speed).toFixed(2) + 's')
-    style.setProperty('--en-dur-b', (31 / speed).toFixed(2) + 's')
-    style.setProperty('--en-dur-c', (37 / speed).toFixed(2) + 's')
-    style.setProperty('--en-dur-d', (45 / speed).toFixed(2) + 's')
-    style.setProperty('--en-dur-ha', (41 / speed).toFixed(2) + 's')
-    style.setProperty('--en-dur-hb', (53 / speed).toFixed(2) + 's')
-    style.setProperty('--en-dur-sheen', (44 / speed).toFixed(2) + 's')
-    style.setProperty('--en-dur-cross', (19 / speed).toFixed(2) + 's')
-    style.setProperty('--en-depth', String((Number(fx.hoverDepth) || 0) / 24))
+    style.setProperty('--en-i', String(Math.max(0.3, (Number(fx.intensity) || 100) / 100)))
+    style.setProperty('--en-dur-a', (24 / speed).toFixed(2) + 's')
+    style.setProperty('--en-dur-b', (29 / speed).toFixed(2) + 's')
+    style.setProperty('--en-dur-c', (35 / speed).toFixed(2) + 's')
+    style.setProperty('--en-dur-d', (42 / speed).toFixed(2) + 's')
+    style.setProperty('--en-dur-sheen', (40 / speed).toFixed(2) + 's')
+    style.setProperty('--en-dur-cross', (17 / speed).toFixed(2) + 's')
+    style.setProperty('--en-dur-rise', (9 / Math.sqrt(speed)).toFixed(2) + 's')
+    style.setProperty('--en-lights', String(amt('lights') / 100))
+    style.setProperty('--en-sheen', String(amt('sheen') / 100))
+    style.setProperty('--en-dots', String(amt('dots') / 100))
+    style.setProperty('--en-floats', String(amt('floats') / 100))
+    style.setProperty('--en-cross', String(amt('cross') / 100))
+    style.setProperty('--en-spot', String(amt('spot') / 100))
+    style.setProperty('--en-hover', String(amt('hover') / 100))
+    style.setProperty('--en-composer', String(amt('composer') / 100))
+    style.setProperty('--en-depth', String((Number(fx.hoverDepth) || 0) / 34))
     style.setProperty('--en-aura-size', String((Number(fx.composerSize) || 100) / 100))
   }
   applyFx()
 
   function onMove(event) {
-    if (!fx || (!fx.hover && !fx.spot)) return
+    if (!fx || ((Number(fx.hover) || 0) <= 0 && (Number(fx.spot) || 0) <= 0)) return
     const style = root.style
     if (!style || !style.setProperty) return
     const w = Math.max(1, safe(() => win.innerWidth, 1) || 1)
@@ -465,6 +471,9 @@ function createSurface(doc, win, container, ctx) {
     style.setProperty('--en-py', y.toFixed(0) + 'px')
   }
   safe(() => win.addEventListener('pointermove', onMove, { passive: true }))
+  const onVisibility = () => safe(() => root.setAttribute('data-en-paused', doc.hidden ? 'on' : 'off'))
+  safe(() => doc.addEventListener('visibilitychange', onVisibility))
+  onVisibility()
   let leapTimer = 0
 
   function applyAttrs() {
@@ -519,6 +528,7 @@ function createSurface(doc, win, container, ctx) {
     destroy() {
       destroyed = true
       safe(() => win.removeEventListener('pointermove', onMove))
+      safe(() => doc.removeEventListener('visibilitychange', onVisibility))
       if (whaleFx) safe(() => whaleFx.dispose())
       if (leapTimer) safe(() => win.clearTimeout(leapTimer))
       safe(() => {
@@ -528,54 +538,69 @@ function createSurface(doc, win, container, ctx) {
   }
 }
 
-/** 输入框光晕：在输入区外套一层会呼吸的柔光；找不到输入区就静默等待。 */
+/**
+ * 输入框光晕：body 下的 fixed 覆盖层，按输入区矩形定位。
+ * 刻意不往容器里插节点、也不改容器样式——absolute + 负 inset 会撑出横向滚动条。
+ */
 function attachComposerAura(doc, win) {
   let aura = null
-  let host = null
-  let prevClass = null
   let timer = 0
   let destroyed = false
+  let raf = 0
 
-  function restore() {
-    if (aura && aura.parentNode) safe(() => aura.parentNode.removeChild(aura))
-    aura = null
-    if (host) {
-      safe(() => {
-        if (prevClass === null) host.removeAttribute('class')
-        else host.setAttribute('class', prevClass)
-      })
-      host = null
-      prevClass = null
+  function composerRect() {
+    const input = safe(() => doc.querySelector('textarea, [contenteditable="true"]'), null)
+    if (!input || !input.getBoundingClientRect) return null
+    const box = safe(() => input.closest('[class*="composer"]') || input.parentElement, null) || input
+    const rect = safe(() => box.getBoundingClientRect(), null)
+    if (!rect || !rect.width || rect.width < 160) return null
+    return rect
+  }
+
+  function place() {
+    raf = 0
+    if (destroyed || !aura) return
+    const rect = composerRect()
+    if (!rect) {
+      aura.style.opacity = '0'
+      return
     }
+    const pad = 12
+    aura.style.left = (rect.left - pad) + 'px'
+    aura.style.top = (rect.top - pad) + 'px'
+    aura.style.width = (rect.width + pad * 2) + 'px'
+    aura.style.height = (rect.height + pad * 2) + 'px'
+    aura.style.opacity = ''
+  }
+
+  function schedule() {
+    if (raf || destroyed) return
+    raf = safe(() => win.requestAnimationFrame(place), 0) || 0
+    if (!raf) place()
   }
 
   function ensure() {
     if (destroyed) return
-    if (aura && aura.parentNode) return
-    const input = safe(() => doc.querySelector('textarea, [contenteditable="true"]'), null)
-    if (!input) return
-    let node = input.parentElement
-    for (let i = 0; i < 4 && node && node.parentElement; i += 1) {
-      const width = Number(safe(() => node.offsetWidth, 0)) || 0
-      if (width > 320) break
-      node = node.parentElement
+    if (aura && aura.parentNode) {
+      schedule()
+      return
     }
-    if (!node) return
-    host = node
-    prevClass = safe(() => host.getAttribute('class'), null)
-    safe(() => host.setAttribute('class', (prevClass || '') + ' en-aura-host'))
+    if (!doc.body) return
     aura = doc.createElement('div')
     aura.setAttribute('class', 'en-aura')
-    safe(() => host.appendChild(aura))
+    safe(() => doc.body.appendChild(aura))
+    place()
   }
 
   function setEnabled(on) {
     safe(() => doc.documentElement.setAttribute('data-en-composer', on ? 'on' : 'off'))
+    if (on) ensure()
   }
 
-  timer = safe(() => win.setInterval(() => {
-    ensure()
-  }, 2000), 0)
+  safe(() => win.addEventListener('resize', schedule, { passive: true }))
+  safe(() => win.addEventListener('scroll', schedule, { passive: true, capture: true }))
+  safe(() => doc.addEventListener('focusin', schedule, true))
+  timer = safe(() => win.setInterval(schedule, 600), 0)
 
   return {
     setEnabled,
@@ -583,7 +608,11 @@ function attachComposerAura(doc, win) {
     destroy() {
       destroyed = true
       safe(() => win.clearInterval(timer))
-      restore()
+      safe(() => win.removeEventListener('resize', schedule))
+      safe(() => win.removeEventListener('scroll', schedule, true))
+      safe(() => doc.removeEventListener('focusin', schedule, true))
+      if (aura && aura.parentNode) safe(() => aura.parentNode.removeChild(aura))
+      aura = null
     },
   }
 }
@@ -687,6 +716,7 @@ const PANEL_CSS = [
   '#dsh-energy-panel input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;',
   'border-radius:50%;background:var(--enp-accent);border:2px solid var(--enp-bg);box-shadow:0 1px 4px rgba(0,0,0,.25)}',
   '#dsh-energy-panel .en-p-val{min-width:30px;text-align:right;color:var(--enp-fg-dim);font-variant-numeric:tabular-nums}',
+  '#dsh-energy-panel .en-p-note{margin:6px 0 2px;font-size:11px;line-height:1.5;color:var(--enp-fg-dim)}',
   '#dsh-energy-panel .en-p-toggle{padding:3px 10px;border-radius:999px;border:1px solid var(--enp-border);',
   'background:transparent;color:var(--enp-fg-dim);font:12px/1.4 inherit;cursor:pointer}',
   '#dsh-energy-panel .en-p-toggle.on{background:var(--enp-chip);border-color:var(--enp-accent);color:var(--enp-fg)}',
@@ -807,48 +837,44 @@ function createPanel(doc, win, api) {
     panel.appendChild(fxSec)
 
     const fxControls = []
-    for (const def of FX_DEFS) {
-      const row = doc.createElement('div')
-      row.className = 'en-p-row'
-      const lab = doc.createElement('span')
-      lab.className = 'en-p-lab'
-      lab.textContent = def.label
-      row.appendChild(lab)
-      if (def.kind === 'toggle') {
-        const btn = doc.createElement('button')
-        btn.type = 'button'
-        btn.className = 'en-p-toggle'
-        btn.addEventListener('click', () => api.setFx(def.key, !api.getFx()[def.key]))
-        row.appendChild(btn)
-        fxControls.push({ def, btn })
-      } else {
-        const wrap = doc.createElement('span')
-        wrap.className = 'en-p-slider'
-        const input = doc.createElement('input')
-        input.type = 'range'
-        input.min = String(def.min)
-        input.max = String(def.max)
-        input.step = String(def.step)
-        const val = doc.createElement('b')
-        val.className = 'en-p-val'
-        input.addEventListener('input', () => api.setFx(def.key, Number(input.value)))
-        wrap.appendChild(input)
-        wrap.appendChild(val)
-        row.appendChild(wrap)
-        fxControls.push({ def, input, val })
-      }
-      panel.appendChild(row)
-    }
+  for (const def of FX_DEFS) {
+    const row = doc.createElement('div')
+    row.className = 'en-p-row'
+    const lab = doc.createElement('span')
+    lab.className = 'en-p-lab'
+    lab.textContent = def.label
+    row.appendChild(lab)
+    const wrap = doc.createElement('span')
+    wrap.className = 'en-p-slider'
+    const input = doc.createElement('input')
+    input.type = 'range'
+    input.min = String(def.min)
+    input.max = String(def.max)
+    input.step = String(def.step)
+    const val = doc.createElement('b')
+    val.className = 'en-p-val'
+    input.addEventListener('input', () => api.setFx(def.key, Number(input.value)))
+    wrap.appendChild(input)
+    wrap.appendChild(val)
+    row.appendChild(wrap)
+    fxControls.push({ def, input, val })
+    panel.appendChild(row)
+  }
 
-    const fxReset = doc.createElement('button')
-    fxReset.type = 'button'
-    fxReset.className = 'en-p-act'
-    fxReset.textContent = '效果全部恢复默认'
-    fxReset.addEventListener('click', () => api.resetFx && api.resetFx())
-    const fxResetRow = doc.createElement('div')
-    fxResetRow.className = 'en-p-actions'
-    fxResetRow.appendChild(fxReset)
-    panel.appendChild(fxResetRow)
+  const hueNote = doc.createElement('p')
+  hueNote.className = 'en-p-note'
+  hueNote.textContent = '色相摆动已并入「旋转光带」：逐帧滤镜会把核显喂满，改成静态色相 + 旋转位移，观感接近但几乎不耗 GPU。'
+  panel.appendChild(hueNote)
+
+  const fxReset = doc.createElement('button')
+  fxReset.type = 'button'
+  fxReset.className = 'en-p-act'
+  fxReset.textContent = '效果全部恢复默认'
+  fxReset.addEventListener('click', () => api.resetFx && api.resetFx())
+  const fxResetRow = doc.createElement('div')
+  fxResetRow.className = 'en-p-actions'
+  fxResetRow.appendChild(fxReset)
+  panel.appendChild(fxResetRow)
 
     const tsec = doc.createElement('div')
     tsec.className = 'en-p-sec'
@@ -967,13 +993,11 @@ function createPanel(doc, win, api) {
       fishVal.textContent = fish.toFixed(1) + 'x'
       const fx = api.getFx ? api.getFx() : {}
       for (const c of fxControls) {
-        if (c.def.kind === 'toggle') {
-          c.btn.classList.toggle('on', !!fx[c.def.key])
-          c.btn.textContent = fx[c.def.key] ? '开' : '关'
-        } else {
-          c.input.value = String(fx[c.def.key])
-          c.val.textContent = String(fx[c.def.key]) + (c.def.unit || '')
-        }
+        const v = Number(fx[c.def.key]) || 0
+        c.input.value = String(v)
+        const off = v <= 0 && c.def.min === 0
+        c.val.textContent = off ? '关' : String(v) + (c.def.unit || '')
+        c.val.classList.toggle('off', off)
       }
       state.textContent = api.state()
     }
@@ -1079,19 +1103,18 @@ function readFish(win) {
 
 /** 效果注册表：面板、持久化、CSS 开关都从这里派生，后续加效果只加一行。 */
 const FX_DEFS = [
-  { key: 'intensity', label: '整体强度', kind: 'range', min: 30, max: 160, step: 5, def: 100, unit: '%' },
-  { key: 'speed', label: '漂移速度', kind: 'range', min: 25, max: 250, step: 5, def: 100, unit: '%' },
-  { key: 'lights', label: '四层漂移光', kind: 'toggle', def: 1 },
-  { key: 'hue', label: '色相摆动', kind: 'toggle', def: 1 },
-  { key: 'sheen', label: '旋转光带', kind: 'toggle', def: 1 },
-  { key: 'dots', label: '细点阵', kind: 'toggle', def: 1 },
-  { key: 'floats', label: '上浮光点', kind: 'toggle', def: 1 },
-  { key: 'cross', label: '交叠高光', kind: 'toggle', def: 1 },
-  { key: 'hover', label: '跟随鼠标', kind: 'toggle', def: 1 },
-  { key: 'hoverDepth', label: '跟随幅度', kind: 'range', min: 0, max: 60, step: 4, def: 24, unit: 'px' },
-  { key: 'spot', label: '鼠标光斑', kind: 'toggle', def: 1 },
-  { key: 'composer', label: '输入框光晕', kind: 'toggle', def: 1 },
-  { key: 'composerSize', label: '光晕大小', kind: 'range', min: 70, max: 190, step: 10, def: 100, unit: '%' },
+  { key: 'intensity', label: '整体强度', kind: 'range', min: 30, max: 220, step: 10, def: 120, unit: '%' },
+  { key: 'speed', label: '漂移速度', kind: 'range', min: 25, max: 400, step: 25, def: 150, unit: '%' },
+  { key: 'lights', label: '四层漂移光', kind: 'range', min: 0, max: 200, step: 10, def: 120, unit: '%' },
+  { key: 'sheen', label: '旋转光带', kind: 'range', min: 0, max: 200, step: 10, def: 100, unit: '%' },
+  { key: 'dots', label: '细点阵', kind: 'range', min: 0, max: 200, step: 10, def: 110, unit: '%' },
+  { key: 'floats', label: '上浮光点', kind: 'range', min: 0, max: 200, step: 10, def: 130, unit: '%' },
+  { key: 'cross', label: '交叠高光', kind: 'range', min: 0, max: 200, step: 10, def: 130, unit: '%' },
+  { key: 'hover', label: '跟随鼠标', kind: 'range', min: 0, max: 200, step: 10, def: 120, unit: '%' },
+  { key: 'hoverDepth', label: '跟随幅度', kind: 'range', min: 0, max: 120, step: 6, def: 48, unit: 'px' },
+  { key: 'spot', label: '鼠标光斑', kind: 'range', min: 0, max: 200, step: 10, def: 110, unit: '%' },
+  { key: 'composer', label: '输入框光晕', kind: 'range', min: 0, max: 200, step: 10, def: 120, unit: '%' },
+  { key: 'composerSize', label: '光晕大小', kind: 'range', min: 80, max: 220, step: 10, def: 120, unit: '%' },
 ]
 const FX_KEY = 'dsh.energy.fx'
 
@@ -1165,11 +1188,10 @@ function createAdapter(doc, win) {
           const fx = readFx(win)
           const def = FX_DEFS.filter((d) => d.key === key)[0]
           if (!def) return
-          if (def.kind === 'toggle') fx[key] = value ? 1 : 0
-          else fx[key] = Math.min(def.max, Math.max(def.min, Number(value) || def.def))
+          fx[key] = Math.min(def.max, Math.max(def.min, Number(value) || 0))
           writeFx(win, fx)
           safe(() => surface.setFx(fx))
-          if (key === 'composer') safe(() => aura.setEnabled(!!fx.composer))
+          safe(() => aura.setEnabled((Number(fx.composer) || 0) > 0))
           if (panel) panel.refresh()
         },
         resetFx() {
@@ -1236,7 +1258,7 @@ function createAdapter(doc, win) {
           rect: stage && stage.getBoundingClientRect ? stage.getBoundingClientRect() : null,
         }
       })
-      safe(() => aura.setEnabled(!!readFx(win).composer))
+      safe(() => aura.setEnabled((Number(readFx(win).composer) || 0) > 0))
       // 空态进入时跃一次：皮肤刚挂上时给一个「系统在呼吸」的信号。
       safe(() => {
         win.setTimeout(() => {
