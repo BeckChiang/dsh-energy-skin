@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.7.3'
+const SKIN_VERSION = '0.7.4'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -47,15 +47,14 @@ const CSS = [
   '.en-flow[data-fx="off"]{display:none}',
 
   // 四层漂移光：只有 transform/opacity。
+  '.en-parallax{position:absolute;inset:0;translate:calc(var(--en-mx,0) * var(--en-depth,1) * 24px) calc(var(--en-my,0) * var(--en-depth,1) * 24px);contain:layout style}',
   '.en-layer{position:absolute;inset:-14%;opacity:calc(.85 * var(--en-i,1) * var(--en-lights,1));will-change:transform;transform:translate3d(0,0,0);contain:paint}',
   '.en-layer.a{background:radial-gradient(46% 40% at 30% 32%,var(--en-a) 0%,color-mix(in srgb,var(--en-a) 45%,transparent) 38%,transparent 78%);',
-  'animation:en-drift-a var(--en-dur-a,20s) ease-in-out infinite;translate:calc(var(--en-mx,0) * var(--en-depth,1) * 34px) calc(var(--en-my,0) * var(--en-depth,1) * 34px)}',
+  'animation:en-drift-a var(--en-dur-a,20s) ease-in-out infinite',
   '.en-layer.b{background:radial-gradient(48% 42% at 70% 54%,var(--en-b) 0%,color-mix(in srgb,var(--en-b) 45%,transparent) 40%,transparent 80%);',
-  'animation:en-drift-b var(--en-dur-b,25s) ease-in-out infinite;translate:calc(var(--en-mx,0) * var(--en-depth,1) * -30px) calc(var(--en-my,0) * var(--en-depth,1) * -30px)}',
+  'animation:en-drift-b var(--en-dur-b,25s) ease-in-out infinite',
   '.en-layer.c{background:radial-gradient(34% 30% at 62% 14%,var(--en-d) 0%,transparent 76%);opacity:calc(.6 * var(--en-i,1) * var(--en-lights,1));',
-  'translate:calc(var(--en-mx,0) * var(--en-depth,1) * 18px) calc(var(--en-my,0) * var(--en-depth,1) * 18px)}',
   '.en-layer.d{background:radial-gradient(38% 34% at 18% 78%,var(--en-c) 0%,transparent 78%);opacity:calc(.5 * var(--en-i,1) * var(--en-lights,1));',
-  'translate:calc(var(--en-mx,0) * var(--en-depth,1) * -22px) calc(var(--en-my,0) * var(--en-depth,1) * -22px)}',
 
   // 旋转光带：用宽过渡 conic，不加模糊。
   '.en-sheen{position:absolute;inset:-20%;opacity:calc(.28 * var(--en-i,1) * var(--en-sheen,1));contain:paint;',
@@ -79,7 +78,7 @@ const CSS = [
   '.en-sel{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;pointer-events:none;background:rgba(47,109,246,.3);box-shadow:inset 4px 0 0 rgba(47,109,246,.9),0 0 0 1px rgba(47,109,246,.28);',
   'background:color-mix(in srgb,var(--en-b) 15%,transparent);opacity:0;transition:opacity .18s ease}',
   '.en-sel.on{opacity:calc(1 * var(--en-ui,1))}',
-  '.en-frame{position:absolute;pointer-events:none;border-radius:26px;opacity:calc(var(--en-frame-a,.9) * var(--en-i,1));transition:opacity .3s ease;',
+  '.en-frame{position:absolute;pointer-events:none;box-sizing:border-box;border-radius:26px;opacity:calc(var(--en-frame-a,.9) * var(--en-i,1));transition:opacity .3s ease;',
   'background:var(--en-frame-fill,rgba(255,255,255,.62));border:2px solid var(--en-frame-line,rgba(47,109,246,.5));',
   'box-shadow:0 12px 30px -20px rgba(20,40,90,.5),0 0 calc(6px + 10px * var(--en-speed,0)) rgba(47,109,246,calc(.10 + .16 * var(--en-speed,0))),inset 0 1px 0 rgba(255,255,255,.55)}',
   'body[data-ds-dark-theme] .en-frame{--en-frame-fill:rgba(14,16,22,.62);--en-frame-line:rgba(110,160,255,.5);',
@@ -140,7 +139,7 @@ const CSS = [
   '.en-root[data-en-region="side"] .en-pointer{opacity:calc(.45 * var(--en-spot,1) * var(--en-dots,1))}',
 
   // 鼠标光斑 + 透镜（透镜只在小圆上做 backdrop-filter，代价可控）。
-  '.en-pointer{position:absolute;left:0;top:0;width:760px;height:760px;opacity:calc(.9 * var(--en-spot,1) * var(--en-dots,1) * var(--en-i,1));',
+  '.en-pointer{position:absolute;left:0;top:0;width:760px;height:760px;opacity:calc(.9 * var(--en-spot,1) * var(--en-dots,1) * var(--en-i,1));will-change:auto;',
   'translate:calc(var(--en-px,50%) - 380px) calc(var(--en-py,60%) - 380px);will-change:translate;',
   'background:radial-gradient(closest-side,color-mix(in srgb,var(--en-c) 26%,transparent) 0%,transparent 74%)}',
   '.en-lens{position:fixed;left:var(--en-px,50%);top:var(--en-py,60%);width:var(--en-lens,0px);height:var(--en-lens,0px);margin:calc(var(--en-lens,0px) / -2) 0 0 calc(var(--en-lens,0px) / -2);',
@@ -167,7 +166,9 @@ const CSS = [
   'html[data-en-ui="on"] :is([aria-selected="true"],[data-selected="true"]){background-color:rgba(47,109,246,.14) !important}',
 
   // 档位。
-  '.en-root[data-en-mode="balanced"] .en-sheen{opacity:calc(.25 * var(--en-i,1) * var(--en-sheen,1))}',
+  '.en-root[data-en-mode="balanced"] .en-sheen{display:none}',
+  '.en-root[data-en-mode="balanced"] .en-layer.c,.en-root[data-en-mode="balanced"] .en-layer.d{display:none}',
+  '.en-root[data-en-mode="balanced"] .en-cross.b{display:none}',
   '.en-root[data-en-mode="balanced"] .en-float i{animation-duration:calc(var(--en-dur-rise,9s) * 1.7)}',
   '.en-root[data-en-mode="balanced"] .en-lens{backdrop-filter:none;-webkit-backdrop-filter:none}',
   '.en-root[data-en-mode="low"] .en-layer,.en-root[data-en-mode="low"] .en-cross{animation:none;opacity:calc(.5 * var(--en-i,1) * var(--en-lights,1))}',
@@ -409,13 +410,16 @@ function createSurface(doc, win, container, ctx) {
   root.setAttribute('data-en', 'idle')
 
   const base = doc.createElement('div')
+  const parallax = doc.createElement('div')
+  parallax.setAttribute('class', 'en-parallax')
   base.setAttribute('class', 'en-base')
+  base.appendChild(parallax)
   root.appendChild(base)
 
   for (const name of ['a', 'b', 'c', 'd']) {
     const layer = doc.createElement('div')
     layer.setAttribute('class', 'en-layer ' + name)
-    root.appendChild(layer)
+    parallax.appendChild(layer)
   }
 
   const sheen = doc.createElement('div')
@@ -647,7 +651,6 @@ function createSurface(doc, win, container, ctx) {
       safe(() => doc.removeEventListener('visibilitychange', onVisibility))
       if (whaleFx) safe(() => whaleFx.dispose())
       safe(() => pulse.destroy())
-      safe(() => flowFx.destroy())
       if (leapTimer) safe(() => win.clearTimeout(leapTimer))
       safe(() => {
         if (root.parentNode) root.parentNode.removeChild(root)
@@ -909,99 +912,6 @@ function attachLens(doc, win) {
  * 之前 4 个全屏 CSS 图层各带一条 transform 动画 + 巨大渐变纹理，iGPU 上接近全屏合成；
  * 现在只有这一张纹理在动，GPU 显存与合成面积都降一个数量级。
  */
-function attachFlow(doc, win, root, given) {
-  let canvas = null
-  let ctx = null
-  let timer = 0
-  let destroyed = false
-  let t = 0
-  const blobs = []
-
-  const LIGHT = [
-    ['#ff9db6', '#ff5d7d', '#2f6df6', '#12c7d6', '#9b6cf6', '#7fb2ff'],
-    ['#ff6f8e', '#ff2d55', '#2a5cff', '#00e8d4', '#8b5cf6', '#3f7cff'],
-  ]
-
-  function fit() {
-    if (!canvas) return
-    const w = Math.max(320, Math.ceil((Number(safe(() => win.innerWidth, 0)) || 1280) / 2.6))
-    const h = Math.max(200, Math.ceil((Number(safe(() => win.innerHeight, 0)) || 800) / 2.6))
-    if (canvas.width !== w) canvas.width = w
-    if (canvas.height !== h) canvas.height = h
-    if (!blobs.length) {
-      for (let i = 0; i < 6; i += 1) {
-        blobs.push({
-          ax: 0.12 + (i % 3) * 0.34 + (i > 2 ? 0.06 : 0),
-          ay: 0.16 + Math.floor(i / 3) * 0.5,
-          r: 0.34 + (i % 2) * 0.1,
-          ph: (i * 1.7) % 6.28,
-          sp: 0.05 + (i % 3) * 0.017,
-          amp: 0.05 + (i % 3) * 0.02,
-        })
-      }
-    }
-  }
-
-  function tick() {
-    if (destroyed || !ctx) return
-    if (!canvas.width) fit()
-    if (root.getAttribute('data-en-anim') === 'off') return
-    const w = canvas.width
-    const h = canvas.height
-    if (!w || !h) return
-    const dark = Boolean(safe(() => doc.body && doc.body.hasAttribute('data-ds-dark-theme'), false))
-    const palette = LIGHT[dark ? 1 : 0]
-    ctx.clearRect(0, 0, w, h)
-    t += 0.05
-    for (let i = 0; i < blobs.length; i += 1) {
-      const b = blobs[i]
-      const x = (b.ax + Math.cos(t * b.sp + b.ph) * b.amp) * w
-      const y = (b.ay + Math.sin(t * b.sp * 1.3 + b.ph) * b.amp) * h
-      const r = b.r * Math.min(w, h) * (0.92 + Math.sin(t * 0.4 + b.ph) * 0.08)
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r)
-      g.addColorStop(0, palette[i])
-      g.addColorStop(1, 'rgba(0,0,0,0)')
-      ctx.globalAlpha = dark ? 0.5 : 0.55
-      ctx.fillStyle = g
-      ctx.beginPath()
-      ctx.arc(x, y, r, 0, Math.PI * 2)
-      ctx.fill()
-    }
-    ctx.globalAlpha = 1
-  }
-
-  function ensure() {
-    if (destroyed) return
-    if (!canvas) {
-      canvas = given || doc.createElement('canvas')
-      if (!given) {
-        canvas.className = 'en-flow'
-        canvas.setAttribute('aria-hidden', 'true')
-        safe(() => root.appendChild(canvas))
-      }
-    }
-    ctx = safe(() => canvas.getContext('2d'), null)
-    fit()
-    if (!timer) timer = safe(() => win.setInterval(tick, 50), 0)
-  }
-
-  safe(() => win.addEventListener('resize', fit, { passive: true }))
-
-  return {
-    ensure,
-    destroy() {
-      destroyed = true
-      safe(() => win.removeEventListener('resize', fit))
-      safe(() => win.clearInterval(timer))
-      timer = 0
-      blobs.length = 0
-      if (canvas && canvas.parentNode) safe(() => canvas.parentNode.removeChild(canvas))
-      canvas = null
-      ctx = null
-    },
-  }
-}
-
 function attachPulse(doc, win, root, frame) {
   let timer = 0
   let destroyed = false
@@ -1009,6 +919,18 @@ function attachPulse(doc, win, root, frame) {
   let busyUntil = 0
   let turnChars = 0
   let lastTurnAt = 0
+
+  function isRunning() {
+    return Boolean(
+      safe(
+        () =>
+          doc.querySelector(
+            'button[aria-label*="停止"],button[title*="停止"],button[aria-label*="Stop"],button[title*="Stop"]',
+          ),
+        null,
+      ),
+    )
+  }
 
   function contentNode() {
     const scope = safe(() => doc.querySelector('main, [role="main"]'), null) || doc.body
@@ -1035,11 +957,12 @@ function attachPulse(doc, win, root, frame) {
     } else if (now - lastTurnAt > 6000) {
       turnChars = 0
     }
-    const cps = delta
-    const speed = Math.min(2, cps / 45)
+    const speed = Math.min(2, delta / 45)
     const burn = Math.min(2, 1 + turnChars / 6000)
-    const working = now < busyUntil
-    safe(() => root.style.setProperty('--en-speed', working ? String(Math.max(0.15, speed)) : '0'))
+    const running = isRunning()
+    const working = running || now < busyUntil
+    const visual = working ? Math.max(0.2, running ? Math.max(speed, 0.2) : speed) : 0
+    safe(() => root.style.setProperty('--en-speed', String(visual)))
     safe(() => root.style.setProperty('--en-burn', String(burn)))
     if (frame) {
       const next = working ? 'working' : 'idle'
@@ -1249,7 +1172,7 @@ const PANEL_CSS = [
   'body[data-ds-dark-theme] #dsh-energy-button,body[data-ds-dark-theme] #dsh-energy-panel{' + PANEL_VARS_DARK + '}',
   '#dsh-energy-button{position:fixed;right:20px;bottom:20px;width:26px;height:26px;border-radius:999px;',
   'border:1px solid var(--enp-border);background:var(--enp-bg);color:var(--enp-fg);cursor:pointer;z-index:6002;',
-  'display:grid;place-items:center;backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(0,0,0,.18);',
+  'display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.18);',
   'transition:transform .16s ease,border-color .16s ease}',
   '#dsh-energy-button:hover{transform:translateY(-1px);border-color:var(--enp-accent)}',
   '#dsh-energy-button svg{display:block;pointer-events:none}',

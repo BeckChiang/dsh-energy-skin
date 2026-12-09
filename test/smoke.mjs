@@ -236,7 +236,8 @@ async function scenarioStandalone() {
   check('独立模式挂了 stage', Boolean(stage))
   const root = stage && stage.children[0]
   check('独立模式有能量根节点', Boolean(root) && root.getAttribute('class') === 'en-root')
-  const layers = ['a', 'b', 'c', 'd'].map((k) => byClass(root, 'en-layer').filter((n) => String(n.getAttribute('class')).split(' ').indexOf(k) >= 0).length)
+  const par = root ? byClass(byClass(root, 'en-base')[0], 'en-parallax')[0] : null
+  const layers = ['a', 'b', 'c', 'd'].map((k) => byClass(par, 'en-layer').filter((n) => String(n.getAttribute('class')).split(' ').indexOf(k) >= 0).length)
   check('四层漂移光', root ? layers.every((n) => n === 1) : false, root ? layers.join(',') : 'no root')
   check('光带/描边环/双层交叠', root
     ? byClass(root, 'en-sheen').length === 1 && byClass(byClass(root, 'en-frame')[0], 'en-ring').length === 1 && byClass(root, 'en-cross').length === 2
