@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.4.0'
+const SKIN_VERSION = '0.5.0'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -66,6 +66,23 @@ const CSS = [
   '.en-root[data-en-leap="on"] .en-dots{animation:en-dots-pulse .9s ease-out}',
   '@keyframes en-dots-pulse{0%{filter:brightness(1)}22%{filter:brightness(1.9)}100%{filter:brightness(1)}}',
 
+  // —— 分区层（叠在内容之上，按区域语义分布）——
+  // 观感骨架：左侧栏整列着色 → 主内容四周留光 → 输入框一圈光环 → 文字区保持干净。
+  '.en-band{position:absolute;left:var(--en-side-x,0px);top:0;width:var(--en-side-w,0px);height:100%;pointer-events:none;',
+  'opacity:calc(.95 * var(--en-i,1));background:linear-gradient(180deg,color-mix(in srgb,var(--en-c) 26%,transparent) 0%,transparent 26%,',
+  'color-mix(in srgb,var(--en-b) 24%,transparent) 58%,color-mix(in srgb,var(--en-d) 20%,transparent) 100%)}',
+  '.en-band::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 82%,color-mix(in srgb,var(--en-a) 18%,transparent) 100%)}',
+  '.en-hl{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;pointer-events:none;',
+  'background:color-mix(in srgb,var(--en-b) 12%,transparent);opacity:0;transition:opacity .18s ease,transform .18s ease}',
+  '.en-hl.on{opacity:calc(1 * var(--en-ui,1))}',
+  '.en-sel{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;pointer-events:none;',
+  'background:color-mix(in srgb,var(--en-b) 15%,transparent);opacity:0;transition:opacity .18s ease}',
+  '.en-sel.on{opacity:calc(1 * var(--en-ui,1))}',
+  '.en-frame{position:absolute;pointer-events:none;border-radius:26px;opacity:calc(.9 * var(--en-i,1));',
+  'box-shadow:0 0 70px 16px color-mix(in srgb,var(--en-c) 20%,transparent),0 0 120px 30px color-mix(in srgb,var(--en-b) 12%,transparent)}',
+  '.en-frame::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;',
+  'background:linear-gradient(120deg,color-mix(in srgb,var(--en-a) 55%,transparent),color-mix(in srgb,var(--en-b) 35%,transparent) 45%,color-mix(in srgb,var(--en-c) 60%,transparent));',
+  '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}',
   // 上浮光点：14 颗，位置写死在 CSS，均匀铺满，不再挤在左边缘。
   '.en-float{position:absolute;inset:0}',
   '.en-float i{position:absolute;bottom:-10px;width:4px;height:4px;border-radius:50%;background:currentColor;color:var(--en-c);opacity:0;',
@@ -439,6 +456,7 @@ function createSurface(doc, win, container, ctx) {
     safe(() => root.setAttribute('data-whale', 'fallback'))
   }, () => readFish(win))
   if (whaleFx && whaleFx.reflow) safe(() => whaleFx.reflow())
+  const regions = attachRegions(doc, win, root)
   container.appendChild(root)
 
   let mode = ctx && ctx.mode ? ctx.mode : detectMode(win)
@@ -487,6 +505,7 @@ function createSurface(doc, win, container, ctx) {
     style.setProperty('--en-composer', String(amt('composer') / 100))
     style.setProperty('--en-depth', String((Number(fx.hoverDepth) || 0) / 34))
     style.setProperty('--en-aura-size', String((Number(fx.composerSize) || 100) / 100))
+    style.setProperty('--en-ui', String(amt('ui') / 100))
   }
   applyFx()
 
@@ -580,6 +599,7 @@ function createSurface(doc, win, container, ctx) {
     getMode: () => mode,
     destroy() {
       destroyed = true
+      safe(() => regions.dispose())
       safe(() => win.removeEventListener('pointermove', onMove))
       safe(() => doc.removeEventListener('visibilitychange', onVisibility))
       if (whaleFx) safe(() => whaleFx.dispose())
@@ -587,6 +607,134 @@ function createSurface(doc, win, container, ctx) {
       safe(() => {
         if (root.parentNode) root.parentNode.removeChild(root)
       })
+    },
+  }
+}
+
+/**
+ * 分区层：把「光」按界面分区摆位——左侧栏整列着色、输入框一圈光环，
+ * 中间文字区留空不压字。侧栏行还有 hover / 选中两种 Google 状态（8% / 15%）。
+ * 全部 pointer-events:none，不挡点击；不读写任何业务数据，只量 DOM 矩形。
+ */
+function attachRegions(doc, win, root) {
+  const band = doc.createElement('div')
+  band.setAttribute('class', 'en-band')
+  const frame = doc.createElement('div')
+  frame.setAttribute('class', 'en-frame')
+  const sel = doc.createElement('div')
+  sel.setAttribute('class', 'en-sel')
+  const hl = doc.createElement('div')
+  hl.setAttribute('class', 'en-hl')
+  root.appendChild(band)
+  root.appendChild(frame)
+  root.appendChild(sel)
+  root.appendChild(hl)
+
+  let timer = 0
+  let disposed = false
+  const styleOf = () => {
+    const el = safe(() => doc.documentElement, null)
+    return el && el.style ? el.style : null
+  }
+  const setVar = (name, value) => {
+    const st = styleOf()
+    if (st && st.setProperty) safe(() => st.setProperty(name, value))
+  }
+  const rectOf = (el) => (el && el.getBoundingClientRect ? el.getBoundingClientRect() : null)
+
+  function sidebar() {
+    return safe(
+      () => doc.querySelector('[class*="sidebar"],[class*="Sidebar"],aside,[role="navigation"],nav'),
+      null,
+    )
+  }
+  function composer() {
+    return safe(() => doc.querySelector('textarea,[contenteditable="true"]'), null)
+  }
+  function place(el, target, cls, inset) {
+    const r = rectOf(target)
+    if (!r || r.width < 8 || r.height < 8) {
+      safe(() => el.classList.remove(cls))
+      return
+    }
+    const pad = inset || 0
+    el.style.left = Math.round(r.left - pad) + 'px'
+    el.style.top = Math.round(r.top - pad) + 'px'
+    el.style.width = Math.round(r.width + pad * 2) + 'px'
+    el.style.height = Math.round(r.height + pad * 2) + 'px'
+    safe(() => el.classList.add(cls))
+  }
+
+  function measure() {
+    if (disposed) return
+    const viewW = Math.max(1, Number(safe(() => win.innerWidth, 0)) || 0)
+    const side = rectOf(sidebar())
+    if (side && side.width > 80 && side.width < viewW * 0.6) {
+      setVar('--en-side-x', Math.round(side.left) + 'px')
+      setVar('--en-side-w', Math.round(side.width) + 'px')
+    } else {
+      setVar('--en-side-x', '0px')
+      setVar('--en-side-w', Math.round(viewW * 0.2) + 'px')
+    }
+    const box = rectOf(composer())
+    if (box && box.width > 120) {
+      const pad = 18
+      frame.style.left = Math.round(box.left - pad) + 'px'
+      frame.style.top = Math.round(box.top - pad) + 'px'
+      frame.style.width = Math.round(box.width + pad * 2) + 'px'
+      frame.style.height = Math.round(box.height + pad * 2) + 'px'
+      setVar('--en-ct-x', Math.round(box.left) + 'px')
+      setVar('--en-ct-w', Math.round(box.width) + 'px')
+      safe(() => frame.style.removeProperty('display'))
+    } else {
+      safe(() => frame.style.setProperty('display', 'none'))
+    }
+    const host = sidebar()
+    const active = host
+      ? safe(
+          () =>
+            host.querySelector(
+              '[aria-current="page"],[aria-current="true"],[aria-selected="true"],[class*="active"],[class*="selected"]',
+            ),
+          null,
+        )
+      : null
+    place(sel, active, 'on', 0)
+  }
+
+  function onMove(event) {
+    if (disposed) return
+    const host = sidebar()
+    if (!host) return
+    const hit = safe(() => {
+      const row = event.target && event.target.closest
+        ? event.target.closest('a,button,[role="option"],[role="button"],li')
+        : null
+      return row && host.contains(row) ? row : null
+    }, null)
+    if (hit) place(hl, hit, 'on', 0)
+    else safe(() => hl.classList.remove('on'))
+  }
+
+  function onScroll() {
+    safe(() => win.clearTimeout(timer))
+    timer = safe(() => win.setTimeout(measure, 80), 0)
+  }
+
+  measure()
+  safe(() => doc.addEventListener('pointermove', onMove, true))
+  safe(() => win.addEventListener('resize', onScroll))
+  safe(() => win.addEventListener('scroll', onScroll, true))
+  const poll = safe(() => win.setInterval(measure, 1500), 0)
+  return {
+    reflow: measure,
+    dispose() {
+      disposed = true
+      if (poll) safe(() => win.clearInterval(poll))
+      if (timer) safe(() => win.clearTimeout(timer))
+      safe(() => doc.removeEventListener('pointermove', onMove, true))
+      safe(() => win.removeEventListener('resize', onScroll))
+      safe(() => win.removeEventListener('scroll', onScroll, true))
     },
   }
 }
@@ -1298,7 +1446,7 @@ function createAdapter(doc, win) {
     name: SKIN_NAME,
     version: SKIN_VERSION,
     provider: '@beckchiang/dsh-energy-skin',
-    capabilities: { powerModes: ['full', 'balanced', 'low'] },
+    capabilities: { powerModes: ['full', 'balanced', 'low'], elevated: true },
     mount(stage, ctx) {
       const surface = createSurface(doc, win, stage, ctx || {})
       const aura = attachComposerAura(doc, win)
@@ -1457,7 +1605,7 @@ function mountStandalone(doc, win, adapter) {
   stage.setAttribute('id', 'dsh-energy-standalone')
   stage.setAttribute(
     'style',
-    'position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:layout paint;',
+    'position:fixed;inset:0;z-index:50;overflow:hidden;pointer-events:none;contain:layout paint;',
   )
   const body = doc.body
   safe(() => body.insertBefore(stage, body.firstChild || null))
