@@ -237,8 +237,8 @@ async function scenarioStandalone() {
   check('独立模式有能量根节点', Boolean(root) && root.getAttribute('class') === 'en-root')
   const layers = ['a', 'b', 'c', 'd'].map((k) => byClass(root, 'en-layer').filter((n) => String(n.getAttribute('class')).split(' ').indexOf(k) >= 0).length)
   check('四层漂移光', root ? layers.every((n) => n === 1) : false, root ? layers.join(',') : 'no root')
-  check('光带/点阵/双层交叠', root
-    ? byClass(root, 'en-sheen').length === 1 && byClass(root, 'en-dots').length === 1 && byClass(root, 'en-cross').length === 2
+  check('光带/鱼群/双层交叠', root
+    ? byClass(root, 'en-sheen').length === 1 && byClass(root, 'en-shoal').length === 1 && byClass(root, 'en-cross').length === 2
     : false)
   const fishNode = byClass(root, 'en-fish')[0]
   const canvasNode = byClass(root, 'en-whale-canvas')[0]

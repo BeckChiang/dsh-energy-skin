@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.5.1'
+const SKIN_VERSION = '0.6.0'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -42,7 +42,7 @@ const CSS = [
   'background:radial-gradient(120% 92% at 10% 4%,rgba(120,20,60,.72) 0%,rgba(120,20,60,0) 55%),radial-gradient(115% 95% at 92% 8%,rgba(4,60,90,.85) 0%,rgba(4,60,90,0) 60%),radial-gradient(95% 85% at 74% 94%,rgba(18,20,80,.9) 0%,rgba(18,20,80,0) 70%),#05060b}',
 
   // 四层漂移光：只有 transform/opacity。
-  '.en-layer{position:absolute;inset:-14%;opacity:calc(.85 * var(--en-i,1) * var(--en-lights,1));will-change:transform;transform:translate3d(0,0,0)}',
+  '.en-layer{position:absolute;inset:-14%;opacity:calc(.85 * var(--en-i,1) * var(--en-lights,1));will-change:transform;transform:translate3d(0,0,0);contain:paint}',
   '.en-layer.a{background:radial-gradient(46% 40% at 30% 32%,var(--en-a) 0%,color-mix(in srgb,var(--en-a) 45%,transparent) 38%,transparent 78%);',
   'animation:en-drift-a var(--en-dur-a,20s) ease-in-out infinite;translate:calc(var(--en-mx,0) * var(--en-depth,1) * 34px) calc(var(--en-my,0) * var(--en-depth,1) * 34px)}',
   '.en-layer.b{background:radial-gradient(48% 42% at 70% 54%,var(--en-b) 0%,color-mix(in srgb,var(--en-b) 45%,transparent) 40%,transparent 80%);',
@@ -53,7 +53,7 @@ const CSS = [
   'animation:en-drift-d var(--en-dur-d,37s) ease-in-out infinite;translate:calc(var(--en-mx,0) * var(--en-depth,1) * -22px) calc(var(--en-my,0) * var(--en-depth,1) * -22px)}',
 
   // 旋转光带：用宽过渡 conic，不加模糊。
-  '.en-sheen{position:absolute;inset:-20%;opacity:calc(.5 * var(--en-i,1) * var(--en-sheen,1));',
+  '.en-sheen{position:absolute;inset:-20%;opacity:calc(.5 * var(--en-i,1) * var(--en-sheen,1));contain:paint;will-change:transform;',
   'background:conic-gradient(from 210deg at 50% 50%,transparent 0deg,var(--en-b) 40deg,transparent 88deg,transparent 180deg,var(--en-a) 220deg,transparent 270deg);',
   'mask-image:radial-gradient(62% 58% at 50% 50%,transparent 30%,#000 62%,transparent 92%);animation:en-sheen var(--en-dur-sheen,34s) linear infinite}',
 
@@ -113,7 +113,7 @@ const CSS = [
   '.en-splash i{position:absolute;width:6px;height:6px;background:var(--en-c);opacity:0}',
 
   // 交叠高光（1+1=3）：两团柔光叠出第三色。
-  '.en-cross{position:absolute;inset:0;opacity:calc(.9 * var(--en-i,1) * var(--en-cross,1));',
+  '.en-cross{position:absolute;inset:0;opacity:calc(.9 * var(--en-i,1) * var(--en-cross,1));contain:paint;',
   'background:radial-gradient(34% 30% at 52% 46%,var(--en-a) 0%,color-mix(in srgb,var(--en-a) 40%,var(--en-c)) 26%,transparent 72%);',
   'animation:en-breathe 8s ease-in-out infinite,en-cross-walk var(--en-dur-cross,17s) ease-in-out infinite}',
   '.en-cross.b{background:radial-gradient(26% 24% at 40% 62%,var(--en-b) 0%,color-mix(in srgb,var(--en-b) 45%,var(--en-d)) 30%,transparent 76%);',
@@ -130,8 +130,9 @@ const CSS = [
   '.en-root[data-en-region="side"] .en-pointer{opacity:calc(.45 * var(--en-spot,1))}',
 
   // 鼠标光斑 + 透镜（透镜只在小圆上做 backdrop-filter，代价可控）。
-  '.en-pointer{position:absolute;inset:0;opacity:calc(1 * var(--en-spot,1) * var(--en-i,1));',
-  'background:radial-gradient(340px circle at var(--en-px,50%) var(--en-py,60%),color-mix(in srgb,var(--en-c) 26%,transparent) 0%,transparent 62%)}',
+  '.en-pointer{position:absolute;left:0;top:0;width:760px;height:760px;opacity:calc(1 * var(--en-spot,1) * var(--en-i,1));',
+  'translate:calc(var(--en-px,50%) - 380px) calc(var(--en-py,60%) - 380px);will-change:translate;',
+  'background:radial-gradient(closest-side,color-mix(in srgb,var(--en-c) 26%,transparent) 0%,transparent 74%)}',
   '.en-lens{position:fixed;left:var(--en-px,50%);top:var(--en-py,60%);width:var(--en-lens,0px);height:var(--en-lens,0px);margin:calc(var(--en-lens,0px) / -2) 0 0 calc(var(--en-lens,0px) / -2);',
   'border-radius:50%;pointer-events:none;z-index:4;opacity:calc(var(--en-lens-a,0) * var(--en-i,1));',
   'backdrop-filter:blur(2px) saturate(1.35) brightness(1.06);-webkit-backdrop-filter:blur(2px) saturate(1.35) brightness(1.06);',
@@ -140,8 +141,8 @@ const CSS = [
 
   // 输入框光晕：fixed 环形，盖在内容之上但 pointer-events:none，看得见也点得动。
   '.en-aura{position:fixed;pointer-events:none;z-index:3;border-radius:18px;',
-  'box-shadow:0 0 0 1px color-mix(in srgb,var(--en-b) 40%,transparent),0 0 26px 4px color-mix(in srgb,var(--en-b) 34%,transparent),0 0 70px 16px color-mix(in srgb,var(--en-c) 30%,transparent);',
-  'opacity:calc(.45 * var(--en-composer,1));transition:opacity .3s ease}',
+  'box-shadow:0 0 0 1px color-mix(in srgb,var(--en-b) 46%,transparent),0 0 30px 6px color-mix(in srgb,var(--en-b) 38%,transparent),0 0 84px 20px color-mix(in srgb,var(--en-c) 32%,transparent);',
+  'opacity:calc(.8 * var(--en-composer,0));transition:opacity .3s ease}',
   '.en-aura::before{content:"";position:absolute;left:6%;right:6%;top:-1px;height:2px;border-radius:2px;',
   'background:linear-gradient(90deg,transparent,var(--en-a),var(--en-c),var(--en-b),transparent);opacity:.9}',
   'html[data-en-composer="off"] .en-aura{display:none}',
@@ -166,6 +167,9 @@ const CSS = [
   '.en-root[data-en-mode="low"] .en-fish--leap .en-whale{animation:en-blink .45s ease-out}',
   '.en-root[data-en-motion="off"] .en-layer,.en-root[data-en-motion="off"] .en-cross,.en-root[data-en-motion="off"] .en-sheen,.en-root[data-en-motion="off"] .en-float i,.en-root[data-en-motion="off"] .en-dots,.en-root[data-en-motion="off"] .en-pointer{animation:none}',
   '.en-root[data-en-paused="on"] *{animation-play-state:paused !important}',
+  '.en-shoal{position:absolute;inset:0;width:100%;height:100%;opacity:calc(var(--en-dots,0));pointer-events:none;contain:strict}',
+  'html[data-en-anim="off"] .en-root *:not(.en-whale):not(.en-shoal),html[data-en-anim="off"] .en-aura::before{animation:none!important}',
+  'html[data-en-anim="off"] .en-aura,html[data-en-anim="off"] .en-lens{display:none}',
 
   '.en-root[data-fx-lights="off"] .en-layer{display:none}',
   '.en-root[data-fx-sheen="off"] .en-sheen{display:none}',
@@ -417,10 +421,6 @@ function createSurface(doc, win, container, ctx) {
   crossB.setAttribute('class', 'en-cross b')
   root.appendChild(crossB)
 
-  const dots = doc.createElement('div')
-  dots.setAttribute('class', 'en-dots')
-  root.appendChild(dots)
-
   const floats = doc.createElement('div')
   floats.setAttribute('class', 'en-float')
   for (let i = 0; i < 14; i += 1) floats.appendChild(doc.createElement('i'))
@@ -452,6 +452,8 @@ function createSurface(doc, win, container, ctx) {
   canvas.className = 'en-whale-canvas'
   canvas.setAttribute('aria-hidden', 'true')
   root.appendChild(canvas)
+  const shoal = attachShoal(doc, win, root)
+  safe(() => shoal.ensure())
   const whaleFx = attachWhale(doc, win, canvas, WHALE_ATLAS_URL, () => {
     safe(() => root.setAttribute('data-whale', 'fallback'))
   }, () => readFish(win))
@@ -482,8 +484,10 @@ function createSurface(doc, win, container, ctx) {
     if (!style || !style.setProperty) return
     if (style.setProperty) {
       style.setProperty('--en-lens', String(Number(fx.lensSize) || 220) + 'px')
-      style.setProperty('--en-lens-a', String(Math.min(1.4, amt('lens') / 100)))
+      style.setProperty('--en-lens-a', String(Math.min(0.55, amt('lens') / 100)))
     }
+    const animOff = Boolean(motionOff) || Boolean(safe(() => doc.hidden, false)) || mode === 'low'
+    safe(() => doc.documentElement.setAttribute('data-en-anim', animOff ? 'off' : 'on'))
     safe(() => doc.documentElement.setAttribute('data-en-ui', amt('ui') > 0 ? 'on' : 'off'))
     safe(() => doc.documentElement.setAttribute('data-en-composer', amt('composer') > 0 ? 'on' : 'off'))
     const speed = Math.max(0.25, (Number(fx.speed) || 100) / 100)
@@ -603,6 +607,7 @@ function createSurface(doc, win, container, ctx) {
       safe(() => win.removeEventListener('pointermove', onMove))
       safe(() => doc.removeEventListener('visibilitychange', onVisibility))
       if (whaleFx) safe(() => whaleFx.dispose())
+      safe(() => shoal.destroy())
       if (leapTimer) safe(() => win.clearTimeout(leapTimer))
       safe(() => {
         if (root.parentNode) root.parentNode.removeChild(root)
@@ -767,6 +772,137 @@ function attachLens(doc, win) {
   }
 }
 
+/**
+ * 鱼群：画的不是点阵，是一群小三角鱼——慢慢游，被你吸引，鲸跃时四散再聚拢。
+ * 开销：一张 canvas、30fps、56 条路径；省电档 / 隐藏页 / 强度 0 时整帧跳过。
+ */
+function attachShoal(doc, win, root) {
+  let canvas = null
+  let ctx = null
+  let timer = 0
+  let destroyed = false
+  let px = -1
+  let py = -1
+  const fish = []
+  const COUNT = 56
+
+  function fit() {
+    if (!canvas) return
+    const w = Math.max(1, Number(safe(() => win.innerWidth, 0)) || 0)
+    const h = Math.max(1, Number(safe(() => win.innerHeight, 0)) || 0)
+    if (canvas.width !== w) canvas.width = w
+    if (canvas.height !== h) canvas.height = h
+    if (!fish.length) {
+      for (let i = 0; i < COUNT; i += 1) {
+        fish.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          a: Math.random() * Math.PI * 2,
+          v: 0.35 + Math.random() * 0.5,
+          z: 1.7 + Math.random() * 1.9,
+        })
+      }
+    }
+  }
+
+  function onMove(event) {
+    px = Number(event && event.clientX)
+    py = Number(event && event.clientY)
+  }
+
+  function tick() {
+    if (destroyed || !ctx) return
+    if (!canvas.width || !canvas.height) fit()
+    const w = canvas.width
+    const h = canvas.height
+    if (!w || !h) return
+    if (root.getAttribute('data-en-anim') === 'off') {
+      return
+    }
+    const leap = root.getAttribute('data-en-leap') === 'on'
+    const dark = Boolean(safe(() => doc.body && doc.body.hasAttribute('data-ds-dark-theme'), false))
+    ctx.clearRect(0, 0, w, h)
+    ctx.fillStyle = dark ? 'rgba(176,216,255,.5)' : 'rgba(38,74,132,.46)'
+    const cx = w / 2
+    const cy = h / 2
+    for (let i = 0; i < fish.length; i += 1) {
+      const f = fish[i]
+      if (leap) {
+        const dx = f.x - cx
+        const dy = f.y - cy
+        const d = Math.max(1, Math.sqrt(dx * dx + dy * dy))
+        f.a = Math.atan2(dy, dx)
+        f.x += (dx / d) * 3.6
+        f.y += (dy / d) * 3.6
+      } else if (px >= 0) {
+        const dx = px - f.x
+        const dy = py - f.y
+        const d = Math.sqrt(dx * dx + dy * dy)
+        if (d > 90) {
+          const want = Math.atan2(dy, dx)
+          let diff = want - f.a
+          while (diff > Math.PI) diff -= Math.PI * 2
+          while (diff < -Math.PI) diff += Math.PI * 2
+          f.a += diff * 0.02
+        } else if (d < 46) {
+          f.a += 0.05
+        }
+        f.x += Math.cos(f.a) * f.v * 1.6
+        f.y += Math.sin(f.a) * f.v * 1.6
+      } else {
+        f.a += (Math.random() - 0.5) * 0.06
+        f.x += Math.cos(f.a) * f.v
+        f.y += Math.sin(f.a) * f.v
+      }
+      if (f.x < -20) f.x = w + 20
+      if (f.x > w + 20) f.x = -20
+      if (f.y < -20) f.y = h + 20
+      if (f.y > h + 20) f.y = -20
+      const c = Math.cos(f.a)
+      const sn = Math.sin(f.a)
+      const z = f.z
+      ctx.beginPath()
+      ctx.moveTo(f.x + c * z * 1.7, f.y + sn * z * 1.7)
+      ctx.lineTo(f.x - c * z * 1.1 - sn * z * 0.9, f.y - sn * z * 1.1 + c * z * 0.9)
+      ctx.lineTo(f.x - c * z * 1.1 + sn * z * 0.9, f.y - sn * z * 1.1 - c * z * 0.9)
+      ctx.closePath()
+      ctx.fill()
+    }
+  }
+
+  function ensure() {
+    if (destroyed) return
+    if (canvas && canvas.parentNode) {
+      fit()
+      return
+    }
+    canvas = doc.createElement('canvas')
+    canvas.className = 'en-shoal'
+    canvas.setAttribute('aria-hidden', 'true')
+    safe(() => root.appendChild(canvas))
+    ctx = safe(() => canvas.getContext('2d'), null)
+    fit()
+    if (!timer) timer = safe(() => win.setInterval(tick, 33), 0)
+  }
+
+  safe(() => win.addEventListener('pointermove', onMove, { passive: true }))
+  safe(() => win.addEventListener('resize', fit, { passive: true }))
+
+  return {
+    ensure,
+    destroy() {
+      destroyed = true
+      safe(() => win.removeEventListener('pointermove', onMove))
+      safe(() => win.removeEventListener('resize', fit))
+      safe(() => win.clearInterval(timer))
+      timer = 0
+      if (canvas && canvas.parentNode) safe(() => canvas.parentNode.removeChild(canvas))
+      canvas = null
+      ctx = null
+    },
+  }
+}
+
 function attachComposerAura(doc, win) {
   let aura = null
   let timer = 0
@@ -776,8 +912,7 @@ function attachComposerAura(doc, win) {
   function composerRect() {
     const input = safe(() => doc.querySelector('textarea, [contenteditable="true"]'), null)
     if (!input || !input.getBoundingClientRect) return null
-    const box = safe(() => input.closest('[class*="composer"]') || input.parentElement, null) || input
-    const rect = safe(() => box.getBoundingClientRect(), null)
+    const rect = safe(() => input.getBoundingClientRect(), null)
     if (!rect || !rect.width || rect.width < 160) return null
     return rect
   }
@@ -790,7 +925,7 @@ function attachComposerAura(doc, win) {
       aura.style.opacity = '0'
       return
     }
-    const pad = 12
+    const pad = 9
     aura.style.left = (rect.left - pad) + 'px'
     aura.style.top = (rect.top - pad) + 'px'
     aura.style.width = (rect.width + pad * 2) + 'px'
@@ -951,6 +1086,7 @@ const PANEL_CSS = [
   '#dsh-energy-panel .en-p-chip.on{background:var(--enp-chip);border-color:var(--enp-accent);color:var(--enp-fg)}',
   '#dsh-energy-panel .en-p-json{margin:6px 0 0;padding:8px;border-radius:8px;border:1px solid var(--enp-border);background:var(--enp-chip);color:var(--enp-fg);font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-all;max-height:150px;overflow:auto;user-select:all}',
   '#dsh-energy-panel .en-p-note{margin:6px 0 2px;font-size:11px;line-height:1.5;color:var(--enp-fg-dim)}',
+  '#dsh-energy-panel .en-p-hint{margin:-1px 0 3px;font-size:10.5px;line-height:1.45;color:var(--enp-fg-dim)}',
   '#dsh-energy-panel .en-p-toggle{padding:3px 10px;border-radius:999px;border:1px solid var(--enp-border);',
   'background:transparent;color:var(--enp-fg-dim);font:12px/1.4 inherit;cursor:pointer}',
   '#dsh-energy-panel .en-p-toggle.on{background:var(--enp-chip);border-color:var(--enp-accent);color:var(--enp-fg)}',
@@ -1065,35 +1201,50 @@ function createPanel(doc, win, api) {
     tintRow.appendChild(tintWrap)
     panel.appendChild(tintRow)
 
-    const fxSec = doc.createElement('div')
-    fxSec.className = 'en-p-sec'
-    fxSec.textContent = '背景效果'
-    panel.appendChild(fxSec)
-
+    const GROUPS = ['背景', '光效', '交互', '状态']
     const fxControls = []
-  for (const def of FX_DEFS) {
-    const row = doc.createElement('div')
-    row.className = 'en-p-row'
-    const lab = doc.createElement('span')
-    lab.className = 'en-p-lab'
-    lab.textContent = def.label
-    row.appendChild(lab)
-    const wrap = doc.createElement('span')
-    wrap.className = 'en-p-slider'
-    const input = doc.createElement('input')
-    input.type = 'range'
-    input.min = String(def.min)
-    input.max = String(def.max)
-    input.step = String(def.step)
-    const val = doc.createElement('b')
-    val.className = 'en-p-val'
-    input.addEventListener('input', () => api.setFx(def.key, Number(input.value)))
-    wrap.appendChild(input)
-    wrap.appendChild(val)
-    row.appendChild(wrap)
-    fxControls.push({ def, input, val })
-    panel.appendChild(row)
-  }
+    for (const group of GROUPS) {
+      const defs = FX_DEFS.filter((d) => d.group === group)
+      if (!defs.length) continue
+      const head = doc.createElement('div')
+      head.className = 'en-p-sec'
+      head.textContent = group
+      panel.appendChild(head)
+      for (const def of defs) {
+        const row = doc.createElement('div')
+        row.className = 'en-p-row'
+        const left = doc.createElement('div')
+        left.style.minWidth = '0'
+        left.style.flex = '1'
+        const lab = doc.createElement('span')
+        lab.className = 'en-p-lab'
+        lab.textContent = def.label
+        lab.style.display = 'block'
+        left.appendChild(lab)
+        if (def.hint) {
+          const hint = doc.createElement('div')
+          hint.className = 'en-p-hint'
+          hint.textContent = def.hint
+          left.appendChild(hint)
+        }
+        row.appendChild(left)
+        const wrap = doc.createElement('span')
+        wrap.className = 'en-p-slider'
+        const input = doc.createElement('input')
+        input.type = 'range'
+        input.min = String(def.min)
+        input.max = String(def.max)
+        input.step = String(def.step)
+        const val = doc.createElement('b')
+        val.className = 'en-p-val'
+        input.addEventListener('input', () => api.setFx(def.key, Number(input.value)))
+        wrap.appendChild(input)
+        wrap.appendChild(val)
+        row.appendChild(wrap)
+        fxControls.push({ def, input, val })
+        panel.appendChild(row)
+      }
+    }
 
   const hueNote = doc.createElement('p')
   hueNote.className = 'en-p-note'
@@ -1103,7 +1254,7 @@ function createPanel(doc, win, api) {
   const fxReset = doc.createElement('button')
   fxReset.type = 'button'
   fxReset.className = 'en-p-act'
-  fxReset.textContent = '效果全部恢复默认'
+  fxReset.textContent = '全部恢复默认（含配色/鲸鱼/鱼群）'
   fxReset.addEventListener('click', () => api.resetFx && api.resetFx())
   const fxExport = doc.createElement('button')
   fxExport.type = 'button'
@@ -1368,21 +1519,21 @@ function readFish(win) {
 
 /** 效果注册表：面板、持久化、CSS 开关都从这里派生，后续加效果只加一行。 */
 const FX_DEFS = [
-  { key: 'intensity', label: '整体强度', kind: 'range', min: 30, max: 220, step: 10, def: 120, unit: '%' },
-  { key: 'speed', label: '漂移速度', kind: 'range', min: 25, max: 400, step: 25, def: 150, unit: '%' },
-  { key: 'lights', label: '四层漂移光', kind: 'range', min: 0, max: 200, step: 10, def: 120, unit: '%' },
-  { key: 'sheen', label: '旋转光带', kind: 'range', min: 0, max: 200, step: 10, def: 100, unit: '%' },
-  { key: 'dots', label: '细点阵', kind: 'range', min: 0, max: 200, step: 10, def: 68, unit: '%' },
-  { key: 'floats', label: '上浮光点', kind: 'range', min: 0, max: 200, step: 10, def: 68, unit: '%' },
-  { key: 'cross', label: '交叠高光', kind: 'range', min: 0, max: 200, step: 10, def: 88, unit: '%' },
-  { key: 'hover', label: '跟随鼠标', kind: 'range', min: 0, max: 200, step: 10, def: 88, unit: '%' },
-  { key: 'hoverDepth', label: '跟随幅度', kind: 'range', min: 0, max: 120, step: 6, def: 48, unit: 'px' },
-  { key: 'spot', label: '鼠标光斑', kind: 'range', min: 0, max: 200, step: 10, def: 80, unit: '%' },
-  { key: 'lens', label: '透镜强度', kind: 'range', min: 0, max: 200, step: 10, def: 100, unit: '%' },
-  { key: 'lensSize', label: '透镜直径', kind: 'range', min: 120, max: 340, step: 20, def: 220, unit: 'px' },
-  { key: 'ui', label: '侧栏状态层', kind: 'range', min: 0, max: 200, step: 10, def: 72, unit: '%' },
-  { key: 'composer', label: '输入框光晕', kind: 'range', min: 0, max: 200, step: 10, def: 46, unit: '%' },
-  { key: 'composerSize', label: '光晕大小', kind: 'range', min: 80, max: 220, step: 10, def: 120, unit: '%' },
+  { key: 'intensity', group: '背景', label: '整体强度', hint: '所有光效的总亮度倍数', kind: 'range', min: 30, max: 220, step: 10, def: 120, unit: '%' },
+  { key: 'speed', group: '背景', label: '漂移速度', hint: '光团游走一轮的快慢', kind: 'range', min: 25, max: 400, step: 25, def: 150, unit: '%' },
+  { key: 'lights', group: '背景', label: '四层漂移光', hint: '粉/蓝/紫/青四团主色光', kind: 'range', min: 0, max: 200, step: 10, def: 120, unit: '%' },
+  { key: 'sheen', group: '背景', label: '旋转光带', hint: '横跨屏幕的缓慢旋转色带', kind: 'range', min: 0, max: 200, step: 10, def: 90, unit: '%' },
+  { key: 'cross', group: '光效', label: '交叠高光', hint: '两团光交汇处混出的第三种颜色', kind: 'range', min: 0, max: 200, step: 10, def: 88, unit: '%' },
+  { key: 'floats', group: '光效', label: '上浮光点', hint: '从底部上浮的小光点', kind: 'range', min: 0, max: 200, step: 10, def: 68, unit: '%' },
+  { key: 'dots', group: '光效', label: '鱼群', hint: '小三角鱼群，会跟着指针游、鲸跃时散开', kind: 'range', min: 0, max: 200, step: 10, def: 70, unit: '%' },
+  { key: 'spot', group: '交互', label: '鼠标光点', hint: '跟随指针的一小团柔光', kind: 'range', min: 0, max: 200, step: 10, def: 45, unit: '%' },
+  { key: 'hover', group: '交互', label: '鼠标联动', hint: '光团随指针反向偏移的强度', kind: 'range', min: 0, max: 200, step: 10, def: 60, unit: '%' },
+  { key: 'hoverDepth', group: '交互', label: '联动距离', hint: '联动时最大位移像素', kind: 'range', min: 0, max: 120, step: 6, def: 34, unit: 'px' },
+  { key: 'lens', group: '交互', label: '透镜强度', hint: '0 = 关闭；开启后是唯一开销明显的一项', kind: 'range', min: 0, max: 100, step: 10, def: 0, unit: '%' },
+  { key: 'lensSize', group: '交互', label: '透镜直径', hint: '透镜圆的直径', kind: 'range', min: 120, max: 340, step: 20, def: 220, unit: 'px' },
+  { key: 'composer', group: '状态', label: '输入框光晕', hint: '输入框一圈的渐变描边和外发光', kind: 'range', min: 0, max: 200, step: 10, def: 80, unit: '%' },
+  { key: 'composerSize', group: '状态', label: '光晕大小', hint: '相对输入框外扩的比例', kind: 'range', min: 80, max: 220, step: 10, def: 120, unit: '%' },
+  { key: 'ui', group: '状态', label: '侧栏状态层', hint: '侧栏 hover 8% / 选中 12% 的胶囊底色', kind: 'range', min: 0, max: 200, step: 10, def: 72, unit: '%' },
 ]
 const THEME_KEY = 'dsh.energy.theme'
 
@@ -1501,6 +1652,7 @@ function createAdapter(doc, win) {
           if (panel) panel.refresh()
         },
         reset() {
+          safe(() => win.localStorage.setItem(THEME_KEY, 'auto'))
           safe(() => win.localStorage.setItem(TINT_KEY, '72'))
           safe(() => win.localStorage.setItem(WHALE_KEY, '1'))
           safe(() => win.localStorage.setItem(FISH_KEY, '1'))
