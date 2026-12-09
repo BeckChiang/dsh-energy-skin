@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.6.2'
+const SKIN_VERSION = '0.6.3'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -80,12 +80,12 @@ const CSS = [
   '.en-hl{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;pointer-events:none;',
   'background:color-mix(in srgb,var(--en-b) 12%,transparent);opacity:0;transition:opacity .18s ease,transform .18s ease}',
   '.en-hl.on{opacity:calc(1 * var(--en-ui,1))}',
-  '.en-sel{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;pointer-events:none;background:rgba(47,109,246,.22);box-shadow:inset 3px 0 0 rgba(47,109,246,.75);',
+  '.en-sel{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;pointer-events:none;background:rgba(47,109,246,.3);box-shadow:inset 4px 0 0 rgba(47,109,246,.9),0 0 0 1px rgba(47,109,246,.28);',
   'background:color-mix(in srgb,var(--en-b) 15%,transparent);opacity:0;transition:opacity .18s ease}',
   '.en-sel.on{opacity:calc(1 * var(--en-ui,1))}',
-  '.en-frame{position:absolute;pointer-events:none;border-radius:26px;opacity:calc(.9 * var(--en-i,1));',
+  '.en-frame{position:absolute;pointer-events:none;border-radius:26px;opacity:calc(.95 * var(--en-i,1));transition:left .16s ease,top .16s ease,width .16s ease,height .16s ease;',
   'box-shadow:0 0 70px 16px color-mix(in srgb,var(--en-c) 20%,transparent),0 0 120px 30px color-mix(in srgb,var(--en-b) 12%,transparent)}',
-  '.en-frame::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;',
+  '.en-frame::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;',
   'background:linear-gradient(120deg,color-mix(in srgb,var(--en-a) 55%,transparent),color-mix(in srgb,var(--en-b) 35%,transparent) 45%,color-mix(in srgb,var(--en-c) 60%,transparent));',
   '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}',
   // 上浮光点：14 颗，位置写死在 CSS，均匀铺满，不再挤在左边缘。
@@ -172,7 +172,7 @@ const CSS = [
   '.en-root[data-en-mode="low"] .en-fish--leap .en-whale{animation:en-blink .45s ease-out}',
   '.en-root[data-en-motion="off"] .en-layer,.en-root[data-en-motion="off"] .en-cross,.en-root[data-en-motion="off"] .en-sheen,.en-root[data-en-motion="off"] .en-float i,.en-root[data-en-motion="off"] .en-dots,.en-root[data-en-motion="off"] .en-pointer{animation:none}',
   '.en-root[data-en-paused="on"] *{animation-play-state:paused !important}',
-  '.en-shoal{position:absolute;inset:0;width:100%;height:100%;opacity:calc(var(--en-dots,0));pointer-events:none;contain:strict}',
+  '.en-shoal{position:absolute;left:0;top:56%;width:100%;height:44%;opacity:calc(var(--en-dots,0));pointer-events:none;contain:strict}',
   'html[data-en-anim="off"] .en-root *:not(.en-whale):not(.en-shoal),html[data-en-anim="off"] .en-aura::before{animation:none!important}',
   'html[data-en-anim="off"] .en-aura,html[data-en-anim="off"] .en-lens{display:none}',
 
@@ -703,7 +703,16 @@ function attachRegions(doc, win, root) {
       if (!rect || !rect.width || !base) continue
       if (rect.width > base.width * 1.6 || rect.height > base.height * 3.4) break
       const buttons = safe(() => node.querySelectorAll('button, [role="button"], [role="combobox"]').length, 0) || 0
-      if (buttons >= 2 && rect.height > base.height) best = node
+      const hasSend = safe(
+        () =>
+          Boolean(
+            node.querySelector(
+              '[aria-label*="发送"], [title*="发送"], [aria-label*="Send"], [title*="Send"], [data-testid*="send"]',
+            ),
+          ),
+        false,
+      )
+      if ((hasSend || buttons >= 3) && rect.height > base.height) best = node
     }
     return best
   }
@@ -750,7 +759,7 @@ function attachRegions(doc, win, root) {
       ? safe(
           () =>
             host.querySelector(
-              '[aria-current="page"],[aria-current="true"],[aria-selected="true"],[class*="active"],[class*="selected"]',
+              '[aria-current]:not([aria-current="false"]),[aria-selected="true"],[data-active="true"],[data-selected="true"],[class*="active"],[class*="Active"],[class*="selected"],[class*="Selected"]',
             ),
           null,
         )
@@ -778,6 +787,7 @@ function attachRegions(doc, win, root) {
   }
 
   measure()
+  safe(() => doc.addEventListener('input', onScroll, true))
   safe(() => doc.addEventListener('pointermove', onMove, true))
   safe(() => win.addEventListener('resize', onScroll))
   safe(() => win.addEventListener('scroll', onScroll, true))
@@ -788,6 +798,7 @@ function attachRegions(doc, win, root) {
       disposed = true
       if (poll) safe(() => win.clearInterval(poll))
       if (timer) safe(() => win.clearTimeout(timer))
+      safe(() => doc.removeEventListener('input', onScroll, true))
       safe(() => doc.removeEventListener('pointermove', onMove, true))
       safe(() => win.removeEventListener('resize', onScroll))
       safe(() => win.removeEventListener('scroll', onScroll, true))
@@ -933,12 +944,12 @@ function attachShoal(doc, win, root) {
   let px = -1
   let py = -1
   const fish = []
-  const COUNT = 56
+  const COUNT = 42
 
   function fit() {
     if (!canvas) return
-    const w = Math.max(1, Number(safe(() => win.innerWidth, 0)) || 0)
-    const h = Math.max(1, Number(safe(() => win.innerHeight, 0)) || 0)
+    const w = Math.max(1, Number(safe(() => canvas.clientWidth, 0)) || 0)
+    const h = Math.max(1, Number(safe(() => canvas.clientHeight, 0)) || 0)
     if (canvas.width !== w) canvas.width = w
     if (canvas.height !== h) canvas.height = h
     if (!fish.length) {
@@ -1031,7 +1042,7 @@ function attachShoal(doc, win, root) {
     safe(() => root.appendChild(canvas))
     ctx = safe(() => canvas.getContext('2d'), null)
     fit()
-    if (!timer) timer = safe(() => win.setInterval(tick, 33), 0)
+    if (!timer) timer = safe(() => win.setInterval(tick, 50), 0)
   }
 
   safe(() => win.addEventListener('pointermove', onMove, { passive: true }))
@@ -1246,6 +1257,11 @@ const PANEL_CSS = [
   '#dsh-energy-panel .en-p-json{margin:6px 0 0;padding:8px;border-radius:8px;border:1px solid var(--enp-border);background:var(--enp-chip);color:var(--enp-fg);font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-all;max-height:150px;overflow:auto;user-select:all}',
   '#dsh-energy-panel .en-p-note{margin:6px 0 2px;font-size:11px;line-height:1.5;color:var(--enp-fg-dim)}',
   '#dsh-energy-panel .en-p-hint{margin:-1px 0 3px;font-size:10.5px;line-height:1.45;color:var(--enp-fg-dim)}',
+  '#dsh-energy-panel .en-p-group{border-radius:12px;background:var(--enp-panel2,rgba(0,0,0,.02));padding:2px 10px 8px;margin:8px 0}',
+  '#dsh-energy-panel .en-p-group>summary{cursor:pointer;list-style:none;user-select:none}',
+  '#dsh-energy-panel .en-p-group>summary::-webkit-details-marker{display:none}',
+  '#dsh-energy-panel .en-p-group>summary::after{content:"\u25BE";float:right;opacity:.6}',
+  '#dsh-energy-panel .en-p-group[open]>summary::after{content:"\u25B4"}',
   '#dsh-energy-panel .en-p-toggle{padding:3px 10px;border-radius:999px;border:1px solid var(--enp-border);',
   'background:transparent;color:var(--enp-fg-dim);font:12px/1.4 inherit;cursor:pointer}',
   '#dsh-energy-panel .en-p-toggle.on{background:var(--enp-chip);border-color:var(--enp-accent);color:var(--enp-fg)}',
@@ -1365,10 +1381,20 @@ function createPanel(doc, win, api) {
     for (const group of GROUPS) {
       const defs = FX_DEFS.filter((d) => d.group === group)
       if (!defs.length) continue
-      const head = doc.createElement('div')
+      const box = doc.createElement('details')
+      box.className = 'en-p-group'
+      const open = safe(() => win.localStorage.getItem('dsh.energy.group.' + group), null)
+      box.open = open !== '0'
+      const head = doc.createElement('summary')
       head.className = 'en-p-sec'
-      head.textContent = group
-      panel.appendChild(head)
+      head.textContent = group + '（' + defs.length + '）'
+      head.addEventListener('click', () => {
+        setTimeout(() => {
+          safe(() => win.localStorage.setItem('dsh.energy.group.' + group, box.open ? '1' : '0'))
+        }, 0)
+      })
+      box.appendChild(head)
+      panel.appendChild(box)
       for (const def of defs) {
         const row = doc.createElement('div')
         row.className = 'en-p-row'
@@ -1401,7 +1427,7 @@ function createPanel(doc, win, api) {
         wrap.appendChild(val)
         row.appendChild(wrap)
         fxControls.push({ def, input, val })
-        panel.appendChild(row)
+        box.appendChild(row)
       }
     }
 
