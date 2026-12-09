@@ -1,3 +1,5 @@
+// 客户端模块会被拼进同一个 bundle：整体包进 IIFE，避免顶层声明与其他插件重名。
+(function () {
 // Client half of @beckchiang/dsh-energy-skin.
 //
 // 设计目标（详见 docs/DESIGN.md）：
@@ -426,3 +428,4 @@ window.__ModuleLoader__.load({
     }
   },
 })
+})()
