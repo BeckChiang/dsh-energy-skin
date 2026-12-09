@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.6.4'
+const SKIN_VERSION = '0.7.0'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -84,10 +84,16 @@ const CSS = [
   'background:color-mix(in srgb,var(--en-b) 15%,transparent);opacity:0;transition:opacity .18s ease}',
   '.en-sel.on{opacity:calc(1 * var(--en-ui,1))}',
   '.en-frame{position:absolute;pointer-events:none;border-radius:26px;opacity:calc(var(--en-frame-a,.9) * var(--en-i,1));transition:left .16s ease,top .16s ease,width .16s ease,height .16s ease;',
-  'background:var(--en-frame-fill,rgba(255,255,255,.5));border:1px solid var(--en-frame-line,rgba(47,109,246,.34));',
-  'box-shadow:0 10px 26px -18px rgba(20,40,90,.45),inset 0 1px 0 rgba(255,255,255,.5)}',
-  'body[data-ds-dark-theme] .en-frame{--en-frame-fill:rgba(16,18,24,.5);--en-frame-line:rgba(110,160,255,.4);',
-  'box-shadow:0 10px 26px -18px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.08)}',
+  'background:var(--en-frame-fill,rgba(255,255,255,.62));border:2px solid var(--en-frame-line,rgba(47,109,246,.5));',
+  'box-shadow:0 12px 30px -20px rgba(20,40,90,.5),0 0 calc(6px + 10px * var(--en-speed,0)) rgba(47,109,246,calc(.10 + .16 * var(--en-speed,0))),inset 0 1px 0 rgba(255,255,255,.55)}',
+  'body[data-ds-dark-theme] .en-frame{--en-frame-fill:rgba(14,16,22,.62);--en-frame-line:rgba(110,160,255,.5);',
+  'box-shadow:0 12px 30px -20px rgba(0,0,0,.85),0 0 calc(6px + 10px * var(--en-speed,0)) rgba(90,150,255,calc(.12 + .18 * var(--en-speed,0))),inset 0 1px 0 rgba(255,255,255,.1)}',
+  '.en-ring{position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s ease;',
+  'background:conic-gradient(from 0deg,transparent 0 58%,var(--en-a) 72%,var(--en-b) 84%,var(--en-c) 93%,transparent 100%);',
+  '-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));',
+  'mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px))}',
+  '.en-frame[data-en-state="working"] .en-ring{opacity:calc(.55 + .4 * var(--en-speed,0));animation:en-ring-spin calc(3.2s / (0.35 + var(--en-speed,0))) linear infinite}',
+  '@keyframes en-ring-spin{to{transform:rotate(360deg)}}',
   'box-shadow:0 0 70px 16px color-mix(in srgb,var(--en-c) 20%,transparent),0 0 120px 30px color-mix(in srgb,var(--en-b) 12%,transparent)}',
   '.en-frame::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;',
   'background:linear-gradient(120deg,color-mix(in srgb,var(--en-a) 55%,transparent),color-mix(in srgb,var(--en-b) 35%,transparent) 45%,color-mix(in srgb,var(--en-c) 60%,transparent));',
@@ -468,6 +474,7 @@ function createSurface(doc, win, container, ctx) {
   }, () => readFish(win))
   if (whaleFx && whaleFx.reflow) safe(() => whaleFx.reflow())
   const regions = attachRegions(doc, win, root)
+  const pulse = attachPulse(doc, win, root, regions.frame)
   container.appendChild(root)
 
   let mode = ctx && ctx.mode ? ctx.mode : detectMode(win)
@@ -649,6 +656,7 @@ function createSurface(doc, win, container, ctx) {
       safe(() => doc.removeEventListener('visibilitychange', onVisibility))
       if (whaleFx) safe(() => whaleFx.dispose())
       safe(() => particles.destroy())
+      safe(() => pulse.destroy())
       safe(() => flowFx.destroy())
       if (leapTimer) safe(() => win.clearTimeout(leapTimer))
       safe(() => {
@@ -668,6 +676,9 @@ function attachRegions(doc, win, root) {
   band.setAttribute('class', 'en-band')
   const frame = doc.createElement('div')
   frame.setAttribute('class', 'en-frame')
+  const ring = doc.createElement('div')
+  ring.className = 'en-ring'
+  frame.appendChild(ring)
   const sel = doc.createElement('div')
   sel.setAttribute('class', 'en-sel')
   const hl = doc.createElement('div')
@@ -800,6 +811,7 @@ function attachRegions(doc, win, root) {
   const poll = safe(() => win.setInterval(measure, 1500), 0)
   return {
     reflow: measure,
+    frame,
     dispose() {
       disposed = true
       if (poll) safe(() => win.clearInterval(poll))
@@ -942,6 +954,68 @@ function attachFlow(doc, win, root, given) {
   }
 }
 
+function attachPulse(doc, win, root, frame) {
+  let timer = 0
+  let destroyed = false
+  let lastLen = -1
+  let busyUntil = 0
+  let turnChars = 0
+  let lastTurnAt = 0
+
+  function contentNode() {
+    const scope = safe(() => doc.querySelector('main, [role="main"]'), null) || doc.body
+    return scope
+  }
+
+  function sample() {
+    if (destroyed) return
+    const node = contentNode()
+    if (!node) return
+    const text = safe(() => node.textContent || '', '')
+    const len = text.length
+    if (lastLen < 0) {
+      lastLen = len
+      return
+    }
+    const delta = Math.max(0, len - lastLen)
+    lastLen = len
+    const now = Date.now()
+    if (delta > 0) {
+      turnChars += delta
+      lastTurnAt = now
+      busyUntil = now + 1400
+    } else if (now - lastTurnAt > 6000) {
+      turnChars = 0
+    }
+    const cps = delta
+    const speed = Math.min(2, cps / 45)
+    const burn = Math.min(2, 1 + turnChars / 6000)
+    const working = now < busyUntil
+    safe(() => root.style.setProperty('--en-speed', working ? String(Math.max(0.15, speed)) : '0'))
+    safe(() => root.style.setProperty('--en-burn', String(burn)))
+    if (frame) {
+      const next = working ? 'working' : 'idle'
+      if (frame.getAttribute('data-en-state') !== next) frame.setAttribute('data-en-state', next)
+    }
+  }
+
+  sample()
+  timer = safe(() => win.setInterval(sample, 700), 0)
+  safe(() => doc.addEventListener('visibilitychange', sample))
+  return {
+    destroy() {
+      destroyed = true
+      safe(() => win.clearInterval(timer))
+      timer = 0
+      safe(() => doc.removeEventListener('visibilitychange', sample))
+      if (root) {
+        safe(() => root.style.removeProperty('--en-speed'))
+        safe(() => root.style.removeProperty('--en-burn'))
+      }
+    },
+  }
+}
+
 function attachParticles(doc, win, root) {
   let canvas = null
   let ctx = null
@@ -997,19 +1071,31 @@ function attachParticles(doc, win, root) {
     return Number.isFinite(n) && n > 0 ? n : 300
   }
 
+  let burnA = 1
+  let burnAt = 0
+  function burnAmount() {
+    const now = Date.now()
+    if (burnAt && now - burnAt < 400) return burnA
+    burnAt = now
+    const v = parseFloat(safe(() => win.getComputedStyle(root).getPropertyValue('--en-burn'), '1'))
+    burnA = Number.isFinite(v) ? Math.max(0.6, Math.min(2.2, v)) : 1
+    return burnA
+  }
+
   function spawn(x, y, w, h) {
     if (bits.length > MAX) return
-    const n = 3 + ((Math.random() * 3) | 0)
+    const burn = burnAmount()
+    const n = Math.round((3 + Math.random() * 3) * burn)
     for (let i = 0; i < n; i += 1) {
       const a = Math.random() * Math.PI * 2
-      const sp = 40 + Math.random() * 260
+      const sp = (40 + Math.random() * 260) * (0.75 + burn * 0.35)
       bits.push({
         x, y,
         vx: Math.cos(a) * sp,
         vy: Math.sin(a) * sp - 30,
         life: 0.55 + Math.random() * 0.5,
         max: 0.55 + Math.random() * 0.5,
-        size: 1.6 + Math.random() * 3.2,
+        size: (1.6 + Math.random() * 3.2) * (0.8 + burn * 0.3),
         rot: Math.random() * Math.PI,
         spin: (Math.random() - 0.5) * 10,
         w, h,
