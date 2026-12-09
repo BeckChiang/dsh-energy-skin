@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.6.3'
+const SKIN_VERSION = '0.6.4'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -83,7 +83,11 @@ const CSS = [
   '.en-sel{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;pointer-events:none;background:rgba(47,109,246,.3);box-shadow:inset 4px 0 0 rgba(47,109,246,.9),0 0 0 1px rgba(47,109,246,.28);',
   'background:color-mix(in srgb,var(--en-b) 15%,transparent);opacity:0;transition:opacity .18s ease}',
   '.en-sel.on{opacity:calc(1 * var(--en-ui,1))}',
-  '.en-frame{position:absolute;pointer-events:none;border-radius:26px;opacity:calc(.95 * var(--en-i,1));transition:left .16s ease,top .16s ease,width .16s ease,height .16s ease;',
+  '.en-frame{position:absolute;pointer-events:none;border-radius:26px;opacity:calc(var(--en-frame-a,.9) * var(--en-i,1));transition:left .16s ease,top .16s ease,width .16s ease,height .16s ease;',
+  'background:var(--en-frame-fill,rgba(255,255,255,.5));border:1px solid var(--en-frame-line,rgba(47,109,246,.34));',
+  'box-shadow:0 10px 26px -18px rgba(20,40,90,.45),inset 0 1px 0 rgba(255,255,255,.5)}',
+  'body[data-ds-dark-theme] .en-frame{--en-frame-fill:rgba(16,18,24,.5);--en-frame-line:rgba(110,160,255,.4);',
+  'box-shadow:0 10px 26px -18px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.08)}',
   'box-shadow:0 0 70px 16px color-mix(in srgb,var(--en-c) 20%,transparent),0 0 120px 30px color-mix(in srgb,var(--en-b) 12%,transparent)}',
   '.en-frame::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;',
   'background:linear-gradient(120deg,color-mix(in srgb,var(--en-a) 55%,transparent),color-mix(in srgb,var(--en-b) 35%,transparent) 45%,color-mix(in srgb,var(--en-c) 60%,transparent));',
@@ -172,8 +176,8 @@ const CSS = [
   '.en-root[data-en-mode="low"] .en-fish--leap .en-whale{animation:en-blink .45s ease-out}',
   '.en-root[data-en-motion="off"] .en-layer,.en-root[data-en-motion="off"] .en-cross,.en-root[data-en-motion="off"] .en-sheen,.en-root[data-en-motion="off"] .en-float i,.en-root[data-en-motion="off"] .en-dots,.en-root[data-en-motion="off"] .en-pointer{animation:none}',
   '.en-root[data-en-paused="on"] *{animation-play-state:paused !important}',
-  '.en-shoal{position:absolute;left:0;top:56%;width:100%;height:44%;opacity:calc(var(--en-dots,0));pointer-events:none;contain:strict}',
-  'html[data-en-anim="off"] .en-root *:not(.en-whale):not(.en-shoal),html[data-en-anim="off"] .en-aura::before{animation:none!important}',
+  '.en-particles{position:absolute;inset:0;width:100%;height:100%;opacity:calc(var(--en-dots,0));pointer-events:none;contain:strict}',
+  'html[data-en-anim="off"] .en-root *:not(.en-whale):not(.en-particles),html[data-en-anim="off"] .en-aura::before{animation:none!important}',
   'html[data-en-anim="off"] .en-aura,html[data-en-anim="off"] .en-lens{display:none}',
 
   '.en-root[data-fx-lights="off"] .en-layer{display:none}',
@@ -457,8 +461,8 @@ function createSurface(doc, win, container, ctx) {
   canvas.className = 'en-whale-canvas'
   canvas.setAttribute('aria-hidden', 'true')
   root.appendChild(canvas)
-  const shoal = attachShoal(doc, win, root)
-  safe(() => shoal.ensure())
+  const particles = attachParticles(doc, win, root)
+  safe(() => particles.ensure())
   const whaleFx = attachWhale(doc, win, canvas, WHALE_ATLAS_URL, () => {
     safe(() => root.setAttribute('data-whale', 'fallback'))
   }, () => readFish(win))
@@ -644,7 +648,7 @@ function createSurface(doc, win, container, ctx) {
       safe(() => win.removeEventListener('focus', onFocus))
       safe(() => doc.removeEventListener('visibilitychange', onVisibility))
       if (whaleFx) safe(() => whaleFx.dispose())
-      safe(() => shoal.destroy())
+      safe(() => particles.destroy())
       safe(() => flowFx.destroy())
       if (leapTimer) safe(() => win.clearTimeout(leapTimer))
       safe(() => {
@@ -743,11 +747,13 @@ function attachRegions(doc, win, root) {
     }
     const box = rectOf(composer())
     if (box && box.width > 120) {
-      const pad = 18
+      const pad = 3
       frame.style.left = Math.round(box.left - pad) + 'px'
       frame.style.top = Math.round(box.top - pad) + 'px'
       frame.style.width = Math.round(box.width + pad * 2) + 'px'
       frame.style.height = Math.round(box.height + pad * 2) + 'px'
+      const radius = safe(() => win.getComputedStyle(box).borderRadius, '')
+      if (radius) frame.style.borderRadius = String(radius).split(' ')[0]
       setVar('--en-ct-x', Math.round(box.left) + 'px')
       setVar('--en-ct-w', Math.round(box.width) + 'px')
       safe(() => frame.style.removeProperty('display'))
@@ -936,97 +942,38 @@ function attachFlow(doc, win, root, given) {
   }
 }
 
-function attachShoal(doc, win, root) {
+function attachParticles(doc, win, root) {
   let canvas = null
   let ctx = null
-  let timer = 0
+  let raf = 0
   let destroyed = false
-  let px = -1
-  let py = -1
-  const fish = []
-  const COUNT = 42
+  let last = 0
+  let glowX = 0
+  let glowY = 0
+  let glow = 0
+  const bits = []
+  const MAX = 220
+
+  function palette() {
+    const cs = safe(() => win.getComputedStyle(root), null)
+    const pick = (name, fallback) => {
+      const v = cs ? String(cs.getPropertyValue(name) || '').trim() : ''
+      return v || fallback
+    }
+    return [pick('--en-a', '#2f6df6'), pick('--en-b', '#3fe0c8'), pick('--en-c', '#ff8a3d')]
+  }
+
+  function colors() {
+    return palette()
+  }
 
   function fit() {
     if (!canvas) return
     const w = Math.max(1, Number(safe(() => canvas.clientWidth, 0)) || 0)
     const h = Math.max(1, Number(safe(() => canvas.clientHeight, 0)) || 0)
-    if (canvas.width !== w) canvas.width = w
-    if (canvas.height !== h) canvas.height = h
-    if (!fish.length) {
-      for (let i = 0; i < COUNT; i += 1) {
-        fish.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          a: Math.random() * Math.PI * 2,
-          v: 0.35 + Math.random() * 0.5,
-          z: 1.7 + Math.random() * 1.9,
-        })
-      }
-    }
-  }
-
-  function onMove(event) {
-    px = Number(event && event.clientX)
-    py = Number(event && event.clientY)
-  }
-
-  function tick() {
-    if (destroyed || !ctx) return
-    if (!canvas.width || !canvas.height) fit()
-    const w = canvas.width
-    const h = canvas.height
-    if (!w || !h) return
-    if (root.getAttribute('data-en-anim') === 'off' || root.getAttribute('data-en-paused') === 'on') {
-      return
-    }
-    const leap = root.getAttribute('data-en-leap') === 'on'
-    const dark = Boolean(safe(() => doc.body && doc.body.hasAttribute('data-ds-dark-theme'), false))
-    ctx.clearRect(0, 0, w, h)
-    ctx.fillStyle = dark ? 'rgba(176,216,255,.5)' : 'rgba(38,74,132,.46)'
-    const cx = w / 2
-    const cy = h / 2
-    for (let i = 0; i < fish.length; i += 1) {
-      const f = fish[i]
-      if (leap) {
-        const dx = f.x - cx
-        const dy = f.y - cy
-        const d = Math.max(1, Math.sqrt(dx * dx + dy * dy))
-        f.a = Math.atan2(dy, dx)
-        f.x += (dx / d) * 3.6
-        f.y += (dy / d) * 3.6
-      } else if (px >= 0) {
-        const dx = px - f.x
-        const dy = py - f.y
-        const d = Math.sqrt(dx * dx + dy * dy)
-        if (d > 90) {
-          const want = Math.atan2(dy, dx)
-          let diff = want - f.a
-          while (diff > Math.PI) diff -= Math.PI * 2
-          while (diff < -Math.PI) diff += Math.PI * 2
-          f.a += diff * 0.02
-        } else if (d < 46) {
-          f.a += 0.05
-        }
-        f.x += Math.cos(f.a) * f.v * 1.6
-        f.y += Math.sin(f.a) * f.v * 1.6
-      } else {
-        f.a += (Math.random() - 0.5) * 0.06
-        f.x += Math.cos(f.a) * f.v
-        f.y += Math.sin(f.a) * f.v
-      }
-      if (f.x < -20) f.x = w + 20
-      if (f.x > w + 20) f.x = -20
-      if (f.y < -20) f.y = h + 20
-      if (f.y > h + 20) f.y = -20
-      const c = Math.cos(f.a)
-      const sn = Math.sin(f.a)
-      const z = f.z
-      ctx.beginPath()
-      ctx.moveTo(f.x + c * z * 1.7, f.y + sn * z * 1.7)
-      ctx.lineTo(f.x - c * z * 1.1 - sn * z * 0.9, f.y - sn * z * 1.1 + c * z * 0.9)
-      ctx.lineTo(f.x - c * z * 1.1 + sn * z * 0.9, f.y - sn * z * 1.1 - c * z * 0.9)
-      ctx.closePath()
-      ctx.fill()
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w
+      canvas.height = h
     }
   }
 
@@ -1037,12 +984,128 @@ function attachShoal(doc, win, root) {
       return
     }
     canvas = doc.createElement('canvas')
-    canvas.className = 'en-shoal'
+    canvas.className = 'en-particles'
     canvas.setAttribute('aria-hidden', 'true')
     safe(() => root.appendChild(canvas))
     ctx = safe(() => canvas.getContext('2d'), null)
     fit()
-    if (!timer) timer = safe(() => win.setInterval(tick, 50), 0)
+  }
+
+  function sidebarWidth() {
+    const v = safe(() => win.getComputedStyle(root).getPropertyValue('--en-side-w').trim(), '')
+    const n = parseFloat(v || '')
+    return Number.isFinite(n) && n > 0 ? n : 300
+  }
+
+  function spawn(x, y, w, h) {
+    if (bits.length > MAX) return
+    const n = 3 + ((Math.random() * 3) | 0)
+    for (let i = 0; i < n; i += 1) {
+      const a = Math.random() * Math.PI * 2
+      const sp = 40 + Math.random() * 260
+      bits.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 30,
+        life: 0.55 + Math.random() * 0.5,
+        max: 0.55 + Math.random() * 0.5,
+        size: 1.6 + Math.random() * 3.2,
+        rot: Math.random() * Math.PI,
+        spin: (Math.random() - 0.5) * 10,
+        w, h,
+      })
+    }
+  }
+
+  function loop(ts) {
+    raf = 0
+    if (destroyed || !ctx) return
+    const now = ts || 0
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016
+    last = now
+    const w = canvas.width
+    const h = canvas.height
+    if (!w || !h) return
+    const paused = root.getAttribute('data-en-paused') === 'true' || root.getAttribute('data-en-anim') === 'off'
+    const col = colors()
+    ctx.clearRect(0, 0, w, h)
+    if (!paused) {
+      for (let i = bits.length - 1; i >= 0; i -= 1) {
+        const b = bits[i]
+        b.life -= dt
+        if (b.life <= 0) {
+          bits.splice(i, 1)
+          continue
+        }
+        b.vy += 260 * dt
+        b.vx *= 1 - 1.6 * dt
+        b.vy *= 1 - 0.8 * dt
+        b.x += b.vx * dt
+        b.y += b.vy * dt
+        b.rot += b.spin * dt
+        const k = b.life / b.max
+        const size = b.size * (0.35 + 0.65 * k)
+        ctx.save()
+        ctx.globalAlpha = k * 0.85
+        ctx.translate(b.x, b.y)
+        ctx.rotate(b.rot)
+        ctx.fillStyle = col[(i + ((b.size * 10) | 0)) % col.length]
+        ctx.fillRect(-size / 2, -size / 2, size, size * 0.72)
+        ctx.restore()
+      }
+      if (glow > 0.01) {
+        glow = Math.max(0, glow - dt * 1.6)
+        const r = 100
+        const g = ctx.createRadialGradient(glowX, glowY, 0, glowX, glowY, r)
+        g.addColorStop(0, col[0] + '55')
+        g.addColorStop(1, col[0] + '00')
+        ctx.globalAlpha = glow * 0.55
+        ctx.fillStyle = g
+        ctx.fillRect(glowX - r, glowY - r, r * 2, r * 2)
+        ctx.globalAlpha = 1
+      }
+    }
+    if (bits.length || glow > 0.01) {
+      raf = safe(() => win.requestAnimationFrame(loop), 0)
+    } else {
+      const c = ctx
+      c.clearRect(0, 0, w, h)
+    }
+  }
+
+  function kick() {
+    if (!raf && !destroyed && ctx) {
+      last = 0
+      raf = safe(() => win.requestAnimationFrame(loop), 0)
+    }
+  }
+
+  let dotsA = -1
+  let dotsAt = 0
+  function dotsAmount() {
+    const now = Date.now()
+    if (dotsAt && now - dotsAt < 300) return dotsA
+    dotsAt = now
+    dotsA = parseFloat(safe(() => win.getComputedStyle(root).getPropertyValue('--en-dots'), '0')) || 0
+    return dotsA
+  }
+
+  function onMove(e) {
+    if (destroyed || !canvas) return
+    if (root.getAttribute('data-en-paused') === 'true') return
+    if (dotsAmount() < 0.05) return
+    const x = Number(e && e.clientX) || 0
+    const y = Number(e && e.clientY) || 0
+    const side = sidebarWidth()
+    if (x < side) {
+      glowX = x
+      glowY = y
+      glow = 1
+      kick()
+      return
+    }
+    spawn(x, y, canvas.width, canvas.height)
+    kick()
   }
 
   safe(() => win.addEventListener('pointermove', onMove, { passive: true }))
@@ -1054,8 +1117,9 @@ function attachShoal(doc, win, root) {
       destroyed = true
       safe(() => win.removeEventListener('pointermove', onMove))
       safe(() => win.removeEventListener('resize', fit))
-      safe(() => win.clearInterval(timer))
-      timer = 0
+      if (raf) safe(() => win.cancelAnimationFrame(raf))
+      raf = 0
+      bits.length = 0
       if (canvas && canvas.parentNode) safe(() => canvas.parentNode.removeChild(canvas))
       canvas = null
       ctx = null
