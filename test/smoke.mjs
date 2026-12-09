@@ -83,6 +83,7 @@ function makeNode(tag) {
 function makeDom() {
   const doc = { head: makeNode('head'), body: makeNode('body') }
   doc.createElement = (tag) => makeNode(tag)
+  doc.createElementNS = (_ns, tag) => makeNode(tag)
   doc.getElementById = (id) => {
     let found = null
     const walk = (n) => {
@@ -237,8 +238,8 @@ async function scenarioStandalone() {
   check('独立模式有能量根节点', Boolean(root) && root.getAttribute('class') === 'en-root')
   const layers = ['a', 'b', 'c', 'd'].map((k) => byClass(root, 'en-layer').filter((n) => String(n.getAttribute('class')).split(' ').indexOf(k) >= 0).length)
   check('四层漂移光', root ? layers.every((n) => n === 1) : false, root ? layers.join(',') : 'no root')
-  check('光带/粒子层/双层交叠', root
-    ? byClass(root, 'en-sheen').length === 1 && byClass(root, 'en-particles').length === 1 && byClass(root, 'en-cross').length === 2
+  check('光带/描边环/双层交叠', root
+    ? byClass(root, 'en-sheen').length === 1 && byClass(byClass(root, 'en-frame')[0], 'en-ring').length === 1 && byClass(root, 'en-cross').length === 2
     : false)
   const fishNode = byClass(root, 'en-fish')[0]
   const canvasNode = byClass(root, 'en-whale-canvas')[0]
@@ -276,8 +277,8 @@ async function scenarioHost() {
   const root = stage.children[0]
   check('mount 铺出根节点', Boolean(root) && root.getAttribute('class') === 'en-root')
   check('mode=full 已生效', root.getAttribute('data-en-mode') === 'full')
-  check('默认效果全开（光点默认关）', ['lights', 'sheen', 'dots', 'floats', 'cross', 'hover', 'composer']
-    .every((k) => root.getAttribute('data-fx-' + k) === 'on') && root.getAttribute('data-fx-spot') === 'off',
+  check('默认效果全开（光晕范围开）', ['lights', 'sheen', 'dots', 'floats', 'cross', 'hover', 'composer', 'spot']
+    .every((k) => root.getAttribute('data-fx-' + k) === 'on'),
     ['lights', 'cross', 'composer'].map((k) => k + '=' + root.getAttribute('data-fx-' + k)).join(','))
 
   check('setMode(low) 生效', (handle.setMode('low'), root.getAttribute('data-en-mode') === 'low'))

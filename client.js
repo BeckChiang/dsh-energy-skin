@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.7.2'
+const SKIN_VERSION = '0.7.3'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -63,13 +63,9 @@ const CSS = [
   'mask-image:radial-gradient(62% 58% at 50% 50%,transparent 30%,#000 62%,transparent 92%)}',
 
   // 细点阵：跟鼠标做反向视差，回答落定时脉冲一次。
-  '.en-dots{position:absolute;inset:0;opacity:calc(.75 * var(--en-i,1) * var(--en-dots,1));',
   'background-image:radial-gradient(currentColor 1.7px,transparent 2.2px);background-size:15px 15px;color:rgba(26,56,96,.42);',
   'background-position:calc(var(--en-mx,0) * -18px) calc(var(--en-my,0) * -18px);',
   '-webkit-mask-image:radial-gradient(72% 64% at 50% 46%,#000 0%,transparent 82%)}',
-  'body[data-ds-dark-theme] .en-dots{color:rgba(160,208,255,.34)}',
-  '.en-root[data-en-leap="on"] .en-dots{animation:en-dots-pulse .9s ease-out}',
-  '@keyframes en-dots-pulse{0%{filter:brightness(1)}22%{filter:brightness(1.9)}100%{filter:brightness(1)}}',
 
   // —— 分区层（叠在内容之上，按区域语义分布）——
   // 观感骨架：左侧栏整列着色 → 主内容四周留光 → 输入框一圈光环 → 文字区保持干净。
@@ -88,11 +84,11 @@ const CSS = [
   'box-shadow:0 12px 30px -20px rgba(20,40,90,.5),0 0 calc(6px + 10px * var(--en-speed,0)) rgba(47,109,246,calc(.10 + .16 * var(--en-speed,0))),inset 0 1px 0 rgba(255,255,255,.55)}',
   'body[data-ds-dark-theme] .en-frame{--en-frame-fill:rgba(14,16,22,.62);--en-frame-line:rgba(110,160,255,.5);',
   'box-shadow:0 12px 30px -20px rgba(0,0,0,.85),0 0 calc(6px + 10px * var(--en-speed,0)) rgba(90,150,255,calc(.12 + .18 * var(--en-speed,0))),inset 0 1px 0 rgba(255,255,255,.1)}',
-  '.en-ring{position:absolute;left:0;top:-1px;height:3px;width:38%;border-radius:4px;pointer-events:none;opacity:0;',
-  'transition:opacity .3s ease;background:linear-gradient(90deg,transparent,var(--en-a),var(--en-b),var(--en-c),transparent);filter:blur(.4px)}',
-  '.en-frame[data-en-state="working"] .en-ring{opacity:1;animation:en-ring-run calc(1.7s / (0.4 + var(--en-speed,0))) linear infinite}',
+  '.en-ring{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);pointer-events:none;overflow:visible;opacity:0;transition:opacity .3s ease}',
+  '.en-frame[data-en-state="working"] .en-ring{opacity:1}',
+  '.en-frame[data-en-state="working"] .en-ring-path{animation:en-ring-run calc(2.4s / (0.5 + var(--en-speed,0))) linear infinite}',
   '.en-frame[data-en-state="working"]{animation:en-frame-breathe 2.4s ease-in-out infinite}',
-  '@keyframes en-ring-run{0%{transform:translateX(-30%)}100%{transform:translateX(260%)}}',
+  '@keyframes en-ring-run{0%{stroke-dashoffset:0}100%{stroke-dashoffset:calc(-1 * var(--en-perim,4120px))}}',
   '@keyframes en-frame-breathe{0%,100%{opacity:calc(var(--en-frame-a,.9) * var(--en-i,1))}50%{opacity:calc(var(--en-frame-a,.9) * var(--en-i,1) * 1.06)}}',
   'box-shadow:0 0 70px 16px color-mix(in srgb,var(--en-c) 20%,transparent),0 0 120px 30px color-mix(in srgb,var(--en-b) 12%,transparent)}',
   '.en-frame::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;',
@@ -141,11 +137,10 @@ const CSS = [
   '.en-root[data-en="thinking"] .en-layer.b{animation-duration:calc(var(--en-dur-b,25s) * .38)}',
   '.en-root[data-en="responding"] .en-cross{opacity:calc(1 * var(--en-i,1) * var(--en-cross,1))}',
   '.en-root[data-en="ready"] .en-cross{background:radial-gradient(34% 30% at 52% 46%,var(--en-a) 0%,var(--en-c) 46%,transparent 78%)}',
-  '.en-root[data-en-session="running"] .en-dots{color:color-mix(in srgb,var(--en-b) 55%,transparent)}',
-  '.en-root[data-en-region="side"] .en-pointer{opacity:calc(.45 * var(--en-spot,1))}',
+  '.en-root[data-en-region="side"] .en-pointer{opacity:calc(.45 * var(--en-spot,1) * var(--en-dots,1))}',
 
   // 鼠标光斑 + 透镜（透镜只在小圆上做 backdrop-filter，代价可控）。
-  '.en-pointer{position:absolute;left:0;top:0;width:760px;height:760px;opacity:calc(1 * var(--en-spot,1) * var(--en-i,1));',
+  '.en-pointer{position:absolute;left:0;top:0;width:760px;height:760px;opacity:calc(.9 * var(--en-spot,1) * var(--en-dots,1) * var(--en-i,1));',
   'translate:calc(var(--en-px,50%) - 380px) calc(var(--en-py,60%) - 380px);will-change:translate;',
   'background:radial-gradient(closest-side,color-mix(in srgb,var(--en-c) 26%,transparent) 0%,transparent 74%)}',
   '.en-lens{position:fixed;left:var(--en-px,50%);top:var(--en-py,60%);width:var(--en-lens,0px);height:var(--en-lens,0px);margin:calc(var(--en-lens,0px) / -2) 0 0 calc(var(--en-lens,0px) / -2);',
@@ -176,19 +171,17 @@ const CSS = [
   '.en-root[data-en-mode="balanced"] .en-float i{animation-duration:calc(var(--en-dur-rise,9s) * 1.7)}',
   '.en-root[data-en-mode="balanced"] .en-lens{backdrop-filter:none;-webkit-backdrop-filter:none}',
   '.en-root[data-en-mode="low"] .en-layer,.en-root[data-en-mode="low"] .en-cross{animation:none;opacity:calc(.5 * var(--en-i,1) * var(--en-lights,1))}',
-  '.en-root[data-en-mode="low"] .en-sheen,.en-root[data-en-mode="low"] .en-float,.en-root[data-en-mode="low"] .en-pointer,.en-root[data-en-mode="low"] .en-dots{display:none}',
+  '.en-root[data-en-mode="low"] .en-sheen,.en-root[data-en-mode="low"] .en-float,.en-root[data-en-mode="low"] .en-pointer{display:none}',
   '.en-root[data-en-mode="low"] .en-lens{display:none}',
   '.en-root[data-en-mode="low"] .en-whale{opacity:.6}',
   '.en-root[data-en-mode="low"] .en-fish--leap .en-whale{animation:en-blink .45s ease-out}',
-  '.en-root[data-en-motion="off"] .en-layer,.en-root[data-en-motion="off"] .en-cross,.en-root[data-en-motion="off"] .en-sheen,.en-root[data-en-motion="off"] .en-float i,.en-root[data-en-motion="off"] .en-dots,.en-root[data-en-motion="off"] .en-pointer{animation:none}',
+  '.en-root[data-en-motion="off"] .en-layer,.en-root[data-en-motion="off"] .en-cross,.en-root[data-en-motion="off"] .en-sheen,.en-root[data-en-motion="off"] .en-float i,.en-root[data-en-motion="off"] .en-pointer{animation:none}',
   '.en-root[data-en-paused="on"] *{animation-play-state:paused !important}',
-  '.en-particles{position:absolute;inset:0;width:100%;height:100%;opacity:calc(var(--en-dots,0));pointer-events:none;contain:strict}',
-  'html[data-en-anim="off"] .en-root *:not(.en-whale):not(.en-particles),html[data-en-anim="off"] .en-aura::before{animation:none!important}',
+  'html[data-en-anim="off"] .en-root *:not(.en-whale),html[data-en-anim="off"] .en-aura::before{animation:none!important}',
   'html[data-en-anim="off"] .en-aura,html[data-en-anim="off"] .en-lens{display:none}',
 
   '.en-root[data-fx-lights="off"] .en-layer{display:none}',
   '.en-root[data-fx-sheen="off"] .en-sheen{display:none}',
-  '.en-root[data-fx-dots="off"] .en-dots{display:none}',
   '.en-root[data-fx-floats="off"] .en-float{display:none}',
   '.en-root[data-fx-cross="off"] .en-cross{display:none}',
   '.en-root[data-fx-spot="off"] .en-pointer{display:none}',
@@ -467,8 +460,6 @@ function createSurface(doc, win, container, ctx) {
   canvas.className = 'en-whale-canvas'
   canvas.setAttribute('aria-hidden', 'true')
   root.appendChild(canvas)
-  const particles = attachParticles(doc, win, root)
-  safe(() => particles.ensure())
   const whaleFx = attachWhale(doc, win, canvas, WHALE_ATLAS_URL, () => {
     safe(() => root.setAttribute('data-whale', 'fallback'))
   }, () => readFish(win))
@@ -655,7 +646,6 @@ function createSurface(doc, win, container, ctx) {
       safe(() => win.removeEventListener('focus', onFocus))
       safe(() => doc.removeEventListener('visibilitychange', onVisibility))
       if (whaleFx) safe(() => whaleFx.dispose())
-      safe(() => particles.destroy())
       safe(() => pulse.destroy())
       safe(() => flowFx.destroy())
       if (leapTimer) safe(() => win.clearTimeout(leapTimer))
@@ -676,8 +666,28 @@ function attachRegions(doc, win, root) {
   band.setAttribute('class', 'en-band')
   const frame = doc.createElement('div')
   frame.setAttribute('class', 'en-frame')
-  const ring = doc.createElement('div')
-  ring.className = 'en-ring'
+  const ring = doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  ring.setAttribute('class', 'en-ring')
+  const defs = doc.createElementNS('http://www.w3.org/2000/svg', 'defs')
+  const grad = doc.createElementNS('http://www.w3.org/2000/svg', 'linearGradient')
+  grad.setAttribute('id', 'en-ring-grad')
+  grad.setAttribute('x1', '0%'); grad.setAttribute('y1', '0%')
+  grad.setAttribute('x2', '100%'); grad.setAttribute('y2', '100%')
+  for (const [off, v] of [['0%', 'var(--en-a)'], ['50%', 'var(--en-b)'], ['100%', 'var(--en-c)']]) {
+    const stop = doc.createElementNS('http://www.w3.org/2000/svg', 'stop')
+    stop.setAttribute(off.startsWith('0') ? 'offset' : 'offset', off)
+    stop.setAttribute('stop-color', v)
+    grad.appendChild(stop)
+  }
+  defs.appendChild(grad)
+  const path = doc.createElementNS('http://www.w3.org/2000/svg', 'rect')
+  path.setAttribute('class', 'en-ring-path')
+  path.setAttribute('fill', 'none')
+  path.setAttribute('stroke', 'url(#en-ring-grad)')
+  path.setAttribute('stroke-width', '3')
+  path.setAttribute('stroke-dasharray', '120 4000')
+  ring.appendChild(defs)
+  ring.appendChild(path)
   frame.appendChild(ring)
   const sel = doc.createElement('div')
   sel.setAttribute('class', 'en-sel')
@@ -766,6 +776,25 @@ function attachRegions(doc, win, root) {
       frame.style.height = Math.round(box.height + pad * 2) + 'px'
       const radius = safe(() => win.getComputedStyle(box).borderRadius, '')
       if (radius) frame.style.borderRadius = String(radius).split(' ')[0]
+      if (ring && ring.setAttribute) {
+        const fw = Math.round(box.width + pad * 2)
+        const fh = Math.round(box.height + pad * 2)
+        ring.setAttribute('viewBox', '0 0 ' + fw + ' ' + fh)
+        const rx = Math.max(4, parseFloat((String(radius).match(/[\d.]+/) || ['24'])[0]) || 24)
+        const rectPath = ring.querySelector('.en-ring-path')
+        if (rectPath) {
+          rectPath.setAttribute('x', '1.5')
+          rectPath.setAttribute('y', '1.5')
+          rectPath.setAttribute('width', String(Math.max(1, fw - 3)))
+          rectPath.setAttribute('height', String(Math.max(1, fh - 3)))
+          rectPath.setAttribute('rx', String(Math.min(rx, Math.min(fw, fh) / 2)))
+          rectPath.setAttribute('ry', String(Math.min(rx, Math.min(fw, fh) / 2)))
+          const r2 = Math.min(rx, Math.min(fw, fh) / 2)
+          const perim = 2 * (fw - 3 + fh - 3) - (8 - 2 * Math.PI) * r2
+          rectPath.setAttribute('stroke-dasharray', '120 ' + String(Math.max(200, Math.round(perim))))
+          safe(() => ring.style.setProperty('--en-perim', Math.round(perim) + 'px'))
+        }
+      }
       setVar('--en-ct-x', Math.round(box.left) + 'px')
       setVar('--en-ct-w', Math.round(box.width) + 'px')
       safe(() => frame.style.removeProperty('display'))
@@ -805,6 +834,14 @@ function attachRegions(doc, win, root) {
   }
 
   measure()
+  let ro = null
+  if (win.ResizeObserver) {
+    ro = new win.ResizeObserver(() => measure())
+    safe(() => {
+      const probe = composer()
+      if (probe) ro.observe(probe)
+    })
+  }
   const onKey = () => {
     measure()
     safe(() => win.setTimeout(measure, 40))
@@ -823,6 +860,7 @@ function attachRegions(doc, win, root) {
     dispose() {
       disposed = true
       if (poll) safe(() => win.clearInterval(poll))
+      if (ro) safe(() => ro.disconnect())
       if (timer) safe(() => win.clearTimeout(timer))
       safe(() => doc.removeEventListener('input', onScroll, true))
       safe(() => doc.removeEventListener('keydown', onKey, true))
@@ -1022,230 +1060,6 @@ function attachPulse(doc, win, root, frame) {
         safe(() => root.style.removeProperty('--en-speed'))
         safe(() => root.style.removeProperty('--en-burn'))
       }
-    },
-  }
-}
-
-function attachParticles(doc, win, root) {
-  let canvas = null
-  let ctx = null
-  let raf = 0
-  let destroyed = false
-  let last = 0
-  let glowX = 0
-  let glowY = 0
-  let glow = 0
-  const bits = []
-  const MAX = 220
-
-  function palette() {
-    const cs = safe(() => win.getComputedStyle(root), null)
-    const pick = (name, fallback) => {
-      const v = cs ? String(cs.getPropertyValue(name) || '').trim() : ''
-      return v || fallback
-    }
-    return [pick('--en-a', '#2f6df6'), pick('--en-b', '#3fe0c8'), pick('--en-c', '#ff8a3d')]
-  }
-
-  function colors() {
-    return palette()
-  }
-
-  function fit() {
-    if (!canvas) return
-    const w = Math.max(1, Number(safe(() => canvas.clientWidth, 0)) || 0)
-    const h = Math.max(1, Number(safe(() => canvas.clientHeight, 0)) || 0)
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w
-      canvas.height = h
-    }
-  }
-
-  function ensure() {
-    if (destroyed) return
-    if (canvas && canvas.parentNode) {
-      fit()
-      return
-    }
-    canvas = doc.createElement('canvas')
-    canvas.className = 'en-particles'
-    canvas.setAttribute('aria-hidden', 'true')
-    safe(() => root.appendChild(canvas))
-    ctx = safe(() => canvas.getContext('2d'), null)
-    fit()
-  }
-
-  function sidebarWidth() {
-    const v = safe(() => win.getComputedStyle(root).getPropertyValue('--en-side-w').trim(), '')
-    const n = parseFloat(v || '')
-    return Number.isFinite(n) && n > 0 ? n : 300
-  }
-
-  let burnA = 1
-  let burnAt = 0
-  function burnAmount() {
-    const now = Date.now()
-    if (burnAt && now - burnAt < 400) return burnA
-    burnAt = now
-    const v = parseFloat(safe(() => win.getComputedStyle(root).getPropertyValue('--en-burn'), '1'))
-    burnA = Number.isFinite(v) ? Math.max(0.6, Math.min(2.2, v)) : 1
-    return burnA
-  }
-
-  function spawn(x, y, w, h) {
-    if (bits.length > MAX) return
-    const burn = burnAmount()
-    const n = Math.round((3 + Math.random() * 3) * burn)
-    for (let i = 0; i < n; i += 1) {
-      const a = Math.random() * Math.PI * 2
-      const sp = (40 + Math.random() * 260) * (0.75 + burn * 0.35)
-      bits.push({
-        x, y,
-        vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp - 30,
-        life: 0.55 + Math.random() * 0.5,
-        max: 0.55 + Math.random() * 0.5,
-        size: (1.6 + Math.random() * 3.2) * (0.8 + burn * 0.3),
-        rot: Math.atan2(Math.sin(a) * sp, Math.cos(a) * sp),
-        spin: (Math.random() - 0.5) * 2.2,
-        ci: (Math.random() * 3) | 0,
-        w, h,
-      })
-    }
-  }
-
-  let sprites = null
-  function spriteAt(i, col) {
-    if (!sprites) sprites = [null, null, null]
-    if (sprites[i]) return sprites[i]
-    const c = doc.createElement('canvas')
-    c.width = 64
-    c.height = 64
-    const g = safe(() => c.getContext('2d'), null)
-    if (!g) return null
-    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
-    grad.addColorStop(0, col[i % col.length])
-    grad.addColorStop(0.45, col[i % col.length] + 'aa')
-    grad.addColorStop(1, col[i % col.length] + '00')
-    g.fillStyle = grad
-    g.fillRect(0, 0, 64, 64)
-    sprites[i] = c
-    return c
-  }
-
-  function loop(ts) {
-    raf = 0
-    if (destroyed || !ctx) return
-    const now = ts || 0
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016
-    last = now
-    const w = canvas.width
-    const h = canvas.height
-    if (!w || !h) return
-    const paused = root.getAttribute('data-en-paused') === 'true' || root.getAttribute('data-en-anim') === 'off'
-    const col = colors()
-    ctx.clearRect(0, 0, w, h)
-    if (!paused) {
-      for (let i = bits.length - 1; i >= 0; i -= 1) {
-        const b = bits[i]
-        b.life -= dt
-        if (b.life <= 0) {
-          bits.splice(i, 1)
-          continue
-        }
-        b.vy += 260 * dt
-        b.vx *= 1 - 1.6 * dt
-        b.vy *= 1 - 0.8 * dt
-        b.x += b.vx * dt
-        b.y += b.vy * dt
-        b.rot += b.spin * dt
-        const k = b.life / b.max
-        const size = b.size * (0.35 + 0.65 * k)
-        // 像素碎屑：对齐 2px 网格、硬边、无旋转，和鲸鱼的像素画语言一致
-        const px = Math.round(b.x / 2) * 2
-        const py = Math.round(b.y / 2) * 2
-        const s2 = Math.max(2, Math.round(size / 2) * 2)
-        ctx.globalAlpha = Math.min(1, 0.35 + k * 0.75)
-        ctx.fillStyle = 'rgba(6,10,24,.55)'
-        ctx.fillRect(px + 2, py + 2, s2, s2)
-        ctx.fillStyle = col[b.ci % col.length]
-        ctx.fillRect(px, py, s2, s2)
-        if (k > 0.55) {
-          ctx.fillStyle = '#ffffff'
-          ctx.fillRect(px + s2, py + s2, 2, 2)
-        }
-      }
-      if (glow > 0.01) {
-        glow = Math.max(0, glow - dt * 1.6)
-        const r = 100
-        const g = ctx.createRadialGradient(glowX, glowY, 0, glowX, glowY, r)
-        g.addColorStop(0, col[0] + '55')
-        g.addColorStop(1, col[0] + '00')
-        ctx.globalAlpha = glow * 0.55
-        ctx.fillStyle = g
-        ctx.fillRect(glowX - r, glowY - r, r * 2, r * 2)
-        ctx.globalAlpha = 1
-      }
-    }
-    if (bits.length || glow > 0.01) {
-      raf = safe(() => win.requestAnimationFrame(loop), 0)
-    } else {
-      const c = ctx
-      c.clearRect(0, 0, w, h)
-    }
-  }
-
-  function kick() {
-    if (!raf && !destroyed && ctx) {
-      last = 0
-      raf = safe(() => win.requestAnimationFrame(loop), 0)
-    }
-  }
-
-  let dotsA = -1
-  let dotsAt = 0
-  function dotsAmount() {
-    const now = Date.now()
-    if (dotsAt && now - dotsAt < 300) return dotsA
-    dotsAt = now
-    dotsA = parseFloat(safe(() => win.getComputedStyle(root).getPropertyValue('--en-dots'), '0')) || 0
-    return dotsA
-  }
-
-  function onMove(e) {
-    if (destroyed || !canvas) return
-    if (root.getAttribute('data-en-paused') === 'true') return
-    if (dotsAmount() < 0.05) return
-    const x = Number(e && e.clientX) || 0
-    const y = Number(e && e.clientY) || 0
-    const side = sidebarWidth()
-    if (x < side) {
-      glowX = x
-      glowY = y
-      glow = 1
-      kick()
-      return
-    }
-    spawn(x, y, canvas.width, canvas.height)
-    kick()
-  }
-
-  safe(() => win.addEventListener('pointermove', onMove, { passive: true }))
-  safe(() => win.addEventListener('resize', fit, { passive: true }))
-
-  return {
-    ensure,
-    destroy() {
-      destroyed = true
-      safe(() => win.removeEventListener('pointermove', onMove))
-      safe(() => win.removeEventListener('resize', fit))
-      if (raf) safe(() => win.cancelAnimationFrame(raf))
-      raf = 0
-      bits.length = 0
-      sprites = null
-      if (canvas && canvas.parentNode) safe(() => canvas.parentNode.removeChild(canvas))
-      canvas = null
-      ctx = null
     },
   }
 }
@@ -1917,8 +1731,8 @@ const FX_DEFS = [
   { key: 'sheen', group: '背景', label: '旋转光带', hint: '横跨屏幕的缓慢旋转色带', kind: 'range', min: 0, max: 200, step: 10, def: 90, unit: '%' },
   { key: 'cross', group: '光效', label: '交叠高光', hint: '两团光交汇处混出的第三种颜色', kind: 'range', min: 0, max: 200, step: 10, def: 88, unit: '%' },
   { key: 'floats', group: '光效', label: '上浮光点', hint: '从底部上浮的小光点', kind: 'range', min: 0, max: 200, step: 10, def: 68, unit: '%' },
-  { key: 'dots', group: '光效', label: '鱼群', hint: '小三角鱼群，会跟着指针游、鲸跃时散开', kind: 'range', min: 0, max: 200, step: 10, def: 70, unit: '%' },
-  { key: 'spot', group: '交互', label: '鼠标光点', hint: '跟随指针的一小团柔光（默认关，避免压字）', kind: 'range', min: 0, max: 200, step: 10, def: 0, unit: '%' },
+  { key: 'dots', group: '交互', label: '指针光晕', hint: '跟随鼠标的一团柔光，划过侧栏时自动减弱', kind: 'range', min: 0, max: 200, step: 10, def: 90, unit: '%' },
+  { key: 'spot', group: '交互', label: '光晕范围', hint: '光晕直径为 760px，这里缩放它的存在感', kind: 'range', min: 0, max: 200, step: 10, def: 100, unit: '%' },
   { key: 'hover', group: '交互', label: '鼠标联动', hint: '光团随指针反向偏移的强度', kind: 'range', min: 0, max: 200, step: 10, def: 60, unit: '%' },
   { key: 'hoverDepth', group: '交互', label: '联动距离', hint: '联动时最大位移像素', kind: 'range', min: 0, max: 120, step: 6, def: 34, unit: 'px' },
   { key: 'lens', group: '交互', label: '透镜强度', hint: '0 = 关闭；开启后是唯一开销明显的一项', kind: 'range', min: 0, max: 100, step: 10, def: 0, unit: '%' },
