@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.7.4'
+const SKIN_VERSION = '0.7.5'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -41,30 +41,20 @@ const CSS = [
   '.en-root[data-en-theme="dark"],body[data-ds-dark-theme] .en-root:not([data-en-theme="light"]){--en-a:#ff2d55;--en-b:#2a5cff;--en-c:#00e8d4;--en-d:#8b5cf6;--en-fish:#dbe7f4;',
   'background:radial-gradient(120% 92% at 10% 4%,rgba(120,20,60,.72) 0%,rgba(120,20,60,0) 55%),radial-gradient(115% 95% at 92% 8%,rgba(4,60,90,.85) 0%,rgba(4,60,90,0) 60%),radial-gradient(95% 85% at 74% 94%,rgba(18,20,80,.9) 0%,rgba(18,20,80,0) 70%),#05060b}',
 
-  // 主光团改由 canvas 画（降采样 1/2.6 拉伸），CSS 只留一张静态底图。
-  '.en-flow{position:absolute;inset:0;width:100%;height:100%;opacity:calc(var(--en-i,1));will-change:translate;',
-  'translate:calc(var(--en-mx,0) * var(--en-depth,1) * 8px) calc(var(--en-my,0) * var(--en-depth,1) * 8px)}',
-  '.en-flow[data-fx="off"]{display:none}',
-
   // 四层漂移光：只有 transform/opacity。
   '.en-parallax{position:absolute;inset:0;translate:calc(var(--en-mx,0) * var(--en-depth,1) * 24px) calc(var(--en-my,0) * var(--en-depth,1) * 24px);contain:layout style}',
   '.en-layer{position:absolute;inset:-14%;opacity:calc(.85 * var(--en-i,1) * var(--en-lights,1));will-change:transform;transform:translate3d(0,0,0);contain:paint}',
-  '.en-layer.a{background:radial-gradient(46% 40% at 30% 32%,var(--en-a) 0%,color-mix(in srgb,var(--en-a) 45%,transparent) 38%,transparent 78%);',
-  'animation:en-drift-a var(--en-dur-a,20s) ease-in-out infinite',
-  '.en-layer.b{background:radial-gradient(48% 42% at 70% 54%,var(--en-b) 0%,color-mix(in srgb,var(--en-b) 45%,transparent) 40%,transparent 80%);',
-  'animation:en-drift-b var(--en-dur-b,25s) ease-in-out infinite',
-  '.en-layer.c{background:radial-gradient(34% 30% at 62% 14%,var(--en-d) 0%,transparent 76%);opacity:calc(.6 * var(--en-i,1) * var(--en-lights,1));',
-  '.en-layer.d{background:radial-gradient(38% 34% at 18% 78%,var(--en-c) 0%,transparent 78%);opacity:calc(.5 * var(--en-i,1) * var(--en-lights,1));',
+  '.en-layer.a{background:radial-gradient(46% 40% at 30% 32%,var(--en-a) 0%,color-mix(in srgb,var(--en-a) 45%,transparent) 38%,transparent 78%);animation:en-drift-a var(--en-dur-a,20s) ease-in-out infinite}',
+  '.en-layer.b{background:radial-gradient(48% 42% at 70% 54%,var(--en-b) 0%,color-mix(in srgb,var(--en-b) 45%,transparent) 40%,transparent 80%);animation:en-drift-b var(--en-dur-b,25s) ease-in-out infinite}',
+  '.en-layer.c{background:radial-gradient(34% 30% at 62% 14%,var(--en-d) 0%,transparent 76%);opacity:calc(.6 * var(--en-i,1) * var(--en-lights,1));animation:en-drift-a calc(var(--en-dur-a,20s) * 1.25) ease-in-out infinite reverse}',
+  '.en-layer.d{background:radial-gradient(38% 34% at 18% 78%,var(--en-c) 0%,transparent 78%);opacity:calc(.5 * var(--en-i,1) * var(--en-lights,1));animation:en-drift-b calc(var(--en-dur-b,25s) * .8) ease-in-out infinite}',
+  '.en-layer[data-fx="off"]{display:none}',
 
   // 旋转光带：用宽过渡 conic，不加模糊。
   '.en-sheen{position:absolute;inset:-20%;opacity:calc(.28 * var(--en-i,1) * var(--en-sheen,1));contain:paint;',
   'background:conic-gradient(from 210deg at 50% 50%,transparent 0deg,var(--en-b) 40deg,transparent 88deg,transparent 180deg,var(--en-a) 220deg,transparent 270deg);',
   'mask-image:radial-gradient(62% 58% at 50% 50%,transparent 30%,#000 62%,transparent 92%)}',
 
-  // 细点阵：跟鼠标做反向视差，回答落定时脉冲一次。
-  'background-image:radial-gradient(currentColor 1.7px,transparent 2.2px);background-size:15px 15px;color:rgba(26,56,96,.42);',
-  'background-position:calc(var(--en-mx,0) * -18px) calc(var(--en-my,0) * -18px);',
-  '-webkit-mask-image:radial-gradient(72% 64% at 50% 46%,#000 0%,transparent 82%)}',
 
   // —— 分区层（叠在内容之上，按区域语义分布）——
   // 观感骨架：左侧栏整列着色 → 主内容四周留光 → 输入框一圈光环 → 文字区保持干净。
@@ -81,15 +71,13 @@ const CSS = [
   '.en-frame{position:absolute;pointer-events:none;box-sizing:border-box;border-radius:26px;opacity:calc(var(--en-frame-a,.9) * var(--en-i,1));transition:opacity .3s ease;',
   'background:var(--en-frame-fill,rgba(255,255,255,.62));border:2px solid var(--en-frame-line,rgba(47,109,246,.5));',
   'box-shadow:0 12px 30px -20px rgba(20,40,90,.5),0 0 calc(6px + 10px * var(--en-speed,0)) rgba(47,109,246,calc(.10 + .16 * var(--en-speed,0))),inset 0 1px 0 rgba(255,255,255,.55)}',
-  'body[data-ds-dark-theme] .en-frame{--en-frame-fill:rgba(14,16,22,.62);--en-frame-line:rgba(110,160,255,.5);',
-  'box-shadow:0 12px 30px -20px rgba(0,0,0,.85),0 0 calc(6px + 10px * var(--en-speed,0)) rgba(90,150,255,calc(.12 + .18 * var(--en-speed,0))),inset 0 1px 0 rgba(255,255,255,.1)}',
+  'body[data-ds-dark-theme] .en-frame{--en-frame-fill:rgba(14,16,22,.62);--en-frame-line:rgba(110,160,255,.5);box-shadow:0 12px 30px -20px rgba(0,0,0,.85),0 0 calc(6px + 10px * var(--en-speed,0)) rgba(90,150,255,calc(.12 + .18 * var(--en-speed,0))),inset 0 1px 0 rgba(255,255,255,.1)}',
   '.en-ring{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);pointer-events:none;overflow:visible;opacity:0;transition:opacity .3s ease}',
   '.en-frame[data-en-state="working"] .en-ring{opacity:1}',
   '.en-frame[data-en-state="working"] .en-ring-path{animation:en-ring-run calc(2.4s / (0.5 + var(--en-speed,0))) linear infinite}',
   '.en-frame[data-en-state="working"]{animation:en-frame-breathe 2.4s ease-in-out infinite}',
   '@keyframes en-ring-run{0%{stroke-dashoffset:0}100%{stroke-dashoffset:calc(-1 * var(--en-perim,4120px))}}',
   '@keyframes en-frame-breathe{0%,100%{opacity:calc(var(--en-frame-a,.9) * var(--en-i,1))}50%{opacity:calc(var(--en-frame-a,.9) * var(--en-i,1) * 1.06)}}',
-  'box-shadow:0 0 70px 16px color-mix(in srgb,var(--en-c) 20%,transparent),0 0 120px 30px color-mix(in srgb,var(--en-b) 12%,transparent)}',
   '.en-frame::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;',
   'background:linear-gradient(120deg,color-mix(in srgb,var(--en-a) 55%,transparent),color-mix(in srgb,var(--en-b) 35%,transparent) 45%,color-mix(in srgb,var(--en-c) 60%,transparent));',
   '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}',

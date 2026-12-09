@@ -6,6 +6,7 @@
 // 用法：node test/smoke.mjs（node 20+，零依赖）
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const CLIENT = resolve(here, '../client.js')
@@ -235,6 +236,28 @@ async function scenarioStandalone() {
   const stage = win.document.getElementById('dsh-energy-standalone')
   check('独立模式挂了 stage', Boolean(stage))
   const root = stage && stage.children[0]
+
+  // 回归护栏：CSS 字符串里少一个 `}` 会把后面所有规则一起吞掉（0.7.4 就是这么「大量特效丢失」的）。
+  {
+    const src = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+    const from = src.indexOf('const CSS = [')
+    const to = src.indexOf('].map', from) || src.indexOf('].join', from)
+    const css = eval(src.slice(from + 'const CSS = '.length, (src.indexOf('].map', from) > 0 ? src.indexOf('].map', from) : src.indexOf('].join', from)) + 1)).join('')
+    let depth = 0
+    let strays = 0
+    for (const ch of css) {
+      if (ch === '{') depth += 1
+      else if (ch === '}') {
+        depth -= 1
+        if (depth < 0) {
+          strays += 1
+          depth = 0
+        }
+      }
+    }
+    check('样式括号配平', strays === 0 && depth === 0, 'strays=' + strays + ' depth=' + depth)
+  }
+
   check('独立模式有能量根节点', Boolean(root) && root.getAttribute('class') === 'en-root')
   const par = root ? byClass(byClass(root, 'en-base')[0], 'en-parallax')[0] : null
   const layers = ['a', 'b', 'c', 'd'].map((k) => byClass(par, 'en-layer').filter((n) => String(n.getAttribute('class')).split(' ').indexOf(k) >= 0).length)
