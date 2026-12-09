@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.6.1'
+const SKIN_VERSION = '0.6.2'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -53,9 +53,9 @@ const CSS = [
   '.en-layer.b{background:radial-gradient(48% 42% at 70% 54%,var(--en-b) 0%,color-mix(in srgb,var(--en-b) 45%,transparent) 40%,transparent 80%);',
   'animation:en-drift-b var(--en-dur-b,25s) ease-in-out infinite;translate:calc(var(--en-mx,0) * var(--en-depth,1) * -30px) calc(var(--en-my,0) * var(--en-depth,1) * -30px)}',
   '.en-layer.c{background:radial-gradient(34% 30% at 62% 14%,var(--en-d) 0%,transparent 76%);opacity:calc(.6 * var(--en-i,1) * var(--en-lights,1));',
-  'animation:en-drift-c var(--en-dur-c,31s) ease-in-out infinite;translate:calc(var(--en-mx,0) * var(--en-depth,1) * 18px) calc(var(--en-my,0) * var(--en-depth,1) * 18px)}',
+  'translate:calc(var(--en-mx,0) * var(--en-depth,1) * 18px) calc(var(--en-my,0) * var(--en-depth,1) * 18px)}',
   '.en-layer.d{background:radial-gradient(38% 34% at 18% 78%,var(--en-c) 0%,transparent 78%);opacity:calc(.5 * var(--en-i,1) * var(--en-lights,1));',
-  'animation:en-drift-d var(--en-dur-d,37s) ease-in-out infinite;translate:calc(var(--en-mx,0) * var(--en-depth,1) * -22px) calc(var(--en-my,0) * var(--en-depth,1) * -22px)}',
+  'translate:calc(var(--en-mx,0) * var(--en-depth,1) * -22px) calc(var(--en-my,0) * var(--en-depth,1) * -22px)}',
 
   // 旋转光带：用宽过渡 conic，不加模糊。
   '.en-sheen{position:absolute;inset:-20%;opacity:calc(.28 * var(--en-i,1) * var(--en-sheen,1));contain:paint;',
@@ -80,12 +80,12 @@ const CSS = [
   '.en-hl{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;pointer-events:none;',
   'background:color-mix(in srgb,var(--en-b) 12%,transparent);opacity:0;transition:opacity .18s ease,transform .18s ease}',
   '.en-hl.on{opacity:calc(1 * var(--en-ui,1))}',
-  '.en-sel{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;pointer-events:none;',
+  '.en-sel{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;pointer-events:none;background:rgba(47,109,246,.22);box-shadow:inset 3px 0 0 rgba(47,109,246,.75);',
   'background:color-mix(in srgb,var(--en-b) 15%,transparent);opacity:0;transition:opacity .18s ease}',
   '.en-sel.on{opacity:calc(1 * var(--en-ui,1))}',
   '.en-frame{position:absolute;pointer-events:none;border-radius:26px;opacity:calc(.9 * var(--en-i,1));',
   'box-shadow:0 0 70px 16px color-mix(in srgb,var(--en-c) 20%,transparent),0 0 120px 30px color-mix(in srgb,var(--en-b) 12%,transparent)}',
-  '.en-frame::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;',
+  '.en-frame::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;',
   'background:linear-gradient(120deg,color-mix(in srgb,var(--en-a) 55%,transparent),color-mix(in srgb,var(--en-b) 35%,transparent) 45%,color-mix(in srgb,var(--en-c) 60%,transparent));',
   '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}',
   // 上浮光点：14 颗，位置写死在 CSS，均匀铺满，不再挤在左边缘。
@@ -140,7 +140,7 @@ const CSS = [
   'background:radial-gradient(closest-side,color-mix(in srgb,var(--en-c) 26%,transparent) 0%,transparent 74%)}',
   '.en-lens{position:fixed;left:var(--en-px,50%);top:var(--en-py,60%);width:var(--en-lens,0px);height:var(--en-lens,0px);margin:calc(var(--en-lens,0px) / -2) 0 0 calc(var(--en-lens,0px) / -2);',
   'border-radius:50%;pointer-events:none;z-index:4;opacity:calc(var(--en-lens-a,0) * var(--en-i,1));',
-  'backdrop-filter:blur(2px) saturate(1.35) brightness(1.06);-webkit-backdrop-filter:blur(2px) saturate(1.35) brightness(1.06);',
+  'background:radial-gradient(closest-side,color-mix(in srgb,var(--en-c) 22%,transparent) 0%,transparent 78%);',
   'box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 0 0 1px rgba(255,255,255,.08),0 8px 40px -12px color-mix(in srgb,var(--en-c) 50%,transparent);',
   'transition:width .25s ease,height .25s ease,opacity .25s ease}',
 
@@ -157,8 +157,8 @@ const CSS = [
 
   // 鼠标经过侧栏/列表时的 Google 式状态层（8% hover / 12% selected 的口径，圆角胶囊）。
   'html[data-en-ui="on"] :where(aside,nav,[role="navigation"],[class*="sidebar"]) :is(a,button,[role="option"],[role="menuitem"],[role="tab"],[class*="item"],li):hover{',
-  'background-color:rgba(47,109,246,.18) !important;box-shadow:inset 3px 0 0 rgba(47,109,246,.55);border-radius:10px;transition:background-color .18s ease,color .18s ease}',
-  'body[data-ds-dark-theme] html[data-en-ui="on"] :where(aside,nav) :is(a,button,[role="option"],[role="menuitem"],li):hover{background-color:rgba(130,170,255,.22) !important;box-shadow:inset 3px 0 0 rgba(130,170,255,.7)}',
+  'background-color:rgba(47,109,246,.26) !important;box-shadow:inset 3px 0 0 rgba(47,109,246,.8);border-radius:10px;transition:background-color .18s ease,color .18s ease}',
+  'body[data-ds-dark-theme] html[data-en-ui="on"] :where(aside,nav) :is(a,button,[role="option"],[role="menuitem"],li):hover{background-color:rgba(130,170,255,.3) !important;box-shadow:inset 3px 0 0 rgba(130,170,255,.9)}',
   'html[data-en-ui="on"] :is([aria-selected="true"],[data-selected="true"]){background-color:rgba(47,109,246,.14) !important}',
 
   // 档位。
@@ -409,10 +409,11 @@ function createSurface(doc, win, container, ctx) {
   base.setAttribute('class', 'en-base')
   root.appendChild(base)
 
-  const flow = doc.createElement('canvas')
-  flow.setAttribute('class', 'en-flow')
-  flow.setAttribute('aria-hidden', 'true')
-  root.appendChild(flow)
+  for (const name of ['a', 'b', 'c', 'd']) {
+    const layer = doc.createElement('div')
+    layer.setAttribute('class', 'en-layer ' + name)
+    root.appendChild(layer)
+  }
 
   const sheen = doc.createElement('div')
   sheen.setAttribute('class', 'en-sheen')
@@ -427,7 +428,7 @@ function createSurface(doc, win, container, ctx) {
 
   const floats = doc.createElement('div')
   floats.setAttribute('class', 'en-float')
-  for (let i = 0; i < 14; i += 1) floats.appendChild(doc.createElement('i'))
+  for (let i = 0; i < 8; i += 1) floats.appendChild(doc.createElement('i'))
   root.appendChild(floats)
 
   const pointer = doc.createElement('div')
@@ -456,8 +457,6 @@ function createSurface(doc, win, container, ctx) {
   canvas.className = 'en-whale-canvas'
   canvas.setAttribute('aria-hidden', 'true')
   root.appendChild(canvas)
-  const flowFx = attachFlow(doc, win, root, flow)
-  safe(() => flowFx.ensure())
   const shoal = attachShoal(doc, win, root)
   safe(() => shoal.ensure())
   const whaleFx = attachWhale(doc, win, canvas, WHALE_ATLAS_URL, () => {
@@ -534,9 +533,35 @@ function createSurface(doc, win, container, ctx) {
     root.setAttribute('data-en-region', x < 300 ? 'side' : 'main')
   }
   safe(() => win.addEventListener('pointermove', onMove, { passive: true }))
-  const onVisibility = () => safe(() => root.setAttribute('data-en-paused', doc.hidden ? 'on' : 'off'))
+  // 停下来就停工：窗口隐藏 / 失焦 / 鼠标键盘 4 秒没动 → 暂停全部动画。
+  // 静止时核显一直 60% 就是这些常驻动画在逐帧合成，暂停后应落到接近 0。
+  let idleTimer = 0
+  const isPaused = () =>
+    Boolean(doc.hidden) || Boolean(safe(() => root.getAttribute('data-en-idle') === 'on', false))
+  const syncPaused = () => safe(() => root.setAttribute('data-en-paused', isPaused() ? 'on' : 'off'))
+  const wake = () => {
+    safe(() => root.setAttribute('data-en-idle', 'off'))
+    syncPaused()
+    if (idleTimer) safe(() => win.clearTimeout(idleTimer))
+    idleTimer = safe(
+      () =>
+        win.setTimeout(() => {
+          safe(() => root.setAttribute('data-en-idle', 'on'))
+          syncPaused()
+        }, 4000),
+      0,
+    )
+  }
+  const onVisibility = () => syncPaused()
+  const onBlur = () => safe(() => root.setAttribute('data-en-paused', 'on'))
+  const onFocus = () => syncPaused()
+  safe(() => win.addEventListener('blur', onBlur))
+  safe(() => win.addEventListener('focus', onFocus))
   safe(() => doc.addEventListener('visibilitychange', onVisibility))
-  onVisibility()
+  safe(() => win.addEventListener('pointermove', wake, { passive: true }))
+  safe(() => win.addEventListener('keydown', wake, { passive: true }))
+  safe(() => win.addEventListener('wheel', wake, { passive: true }))
+  wake()
   let leapTimer = 0
 
   function applyAttrs() {
@@ -611,6 +636,12 @@ function createSurface(doc, win, container, ctx) {
       destroyed = true
       safe(() => regions.dispose())
       safe(() => win.removeEventListener('pointermove', onMove))
+      safe(() => win.removeEventListener('pointermove', wake))
+      safe(() => win.removeEventListener('keydown', wake))
+      safe(() => win.removeEventListener('wheel', wake))
+      if (idleTimer) safe(() => win.clearTimeout(idleTimer))
+      safe(() => win.removeEventListener('blur', onBlur))
+      safe(() => win.removeEventListener('focus', onFocus))
       safe(() => doc.removeEventListener('visibilitychange', onVisibility))
       if (whaleFx) safe(() => whaleFx.dispose())
       safe(() => shoal.destroy())
@@ -631,11 +662,14 @@ function createSurface(doc, win, container, ctx) {
 function attachRegions(doc, win, root) {
   const band = doc.createElement('div')
   band.setAttribute('class', 'en-band')
+  const frame = doc.createElement('div')
+  frame.setAttribute('class', 'en-frame')
   const sel = doc.createElement('div')
   sel.setAttribute('class', 'en-sel')
   const hl = doc.createElement('div')
   hl.setAttribute('class', 'en-hl')
   root.appendChild(band)
+  root.appendChild(frame)
   root.appendChild(sel)
   root.appendChild(hl)
 
@@ -658,7 +692,20 @@ function attachRegions(doc, win, root) {
     )
   }
   function composer() {
-    return safe(() => doc.querySelector('textarea,[contenteditable="true"]'), null)
+    const input = safe(() => doc.querySelector('textarea,[contenteditable="true"]'), null)
+    if (!input) return null
+    const base = safe(() => input.getBoundingClientRect(), null)
+    let node = input
+    let best = input
+    for (let depth = 0; depth < 6 && node && node.parentElement; depth += 1) {
+      node = node.parentElement
+      const rect = safe(() => node.getBoundingClientRect(), null)
+      if (!rect || !rect.width || !base) continue
+      if (rect.width > base.width * 1.6 || rect.height > base.height * 3.4) break
+      const buttons = safe(() => node.querySelectorAll('button, [role="button"], [role="combobox"]').length, 0) || 0
+      if (buttons >= 2 && rect.height > base.height) best = node
+    }
+    return best
   }
   function place(el, target, cls, inset) {
     const r = rectOf(target)
@@ -918,7 +965,7 @@ function attachShoal(doc, win, root) {
     const w = canvas.width
     const h = canvas.height
     if (!w || !h) return
-    if (root.getAttribute('data-en-anim') === 'off') {
+    if (root.getAttribute('data-en-anim') === 'off' || root.getAttribute('data-en-paused') === 'on') {
       return
     }
     const leap = root.getAttribute('data-en-leap') === 'on'

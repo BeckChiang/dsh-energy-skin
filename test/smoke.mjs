@@ -235,10 +235,10 @@ async function scenarioStandalone() {
   check('独立模式挂了 stage', Boolean(stage))
   const root = stage && stage.children[0]
   check('独立模式有能量根节点', Boolean(root) && root.getAttribute('class') === 'en-root')
-  const layers = byClass(root, 'en-flow').length
-  check('主光团 canvas', Boolean(root) && layers === 1, String(layers))
+  const layers = ['a', 'b', 'c', 'd'].map((k) => byClass(root, 'en-layer').filter((n) => String(n.getAttribute('class')).split(' ').indexOf(k) >= 0).length)
+  check('四层漂移光', root ? layers.every((n) => n === 1) : false, root ? layers.join(',') : 'no root')
   check('光带/鱼群/双层交叠', root
-    ? byClass(root, 'en-sheen').length === 1 && byClass(root, 'en-shoal').length === 1 && byClass(root, 'en-cross').length === 2 && byClass(root, 'en-flow').length === 1
+    ? byClass(root, 'en-sheen').length === 1 && byClass(root, 'en-shoal').length === 1 && byClass(root, 'en-cross').length === 2
     : false)
   const fishNode = byClass(root, 'en-fish')[0]
   const canvasNode = byClass(root, 'en-whale-canvas')[0]
@@ -246,7 +246,7 @@ async function scenarioStandalone() {
   check('鱼 + 鲸鱼画布 + 水花', Boolean(fishNode) && Boolean(canvasNode) && Boolean(splashNode),
     root ? kids(root).map((n) => n.getAttribute('class')).join('|') : 'no root')
   const floats = byClass(root, 'en-float')[0]
-  check('上浮光点 14 个', Boolean(floats) && kids(floats).length === 14, floats ? String(kids(floats).length) : 'none')
+  check('上浮光点 8 个', Boolean(floats) && kids(floats).length === 8, floats ? String(kids(floats).length) : 'none')
   check('档位属性已写', root && ['full', 'balanced', 'low'].includes(root.getAttribute('data-en-mode')))
   check('样式表已注入', Boolean(win.document.getElementById('dsh-energy-skin-css')))
 }
