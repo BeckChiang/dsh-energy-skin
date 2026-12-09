@@ -276,6 +276,9 @@ async function scenarioHost() {
   const root = stage.children[0]
   check('mount 铺出根节点', Boolean(root) && root.getAttribute('class') === 'en-root')
   check('mode=full 已生效', root.getAttribute('data-en-mode') === 'full')
+  check('默认效果全开', ['lights', 'hue', 'sheen', 'dots', 'floats', 'cross', 'hover', 'spot', 'composer']
+    .every((k) => root.getAttribute('data-fx-' + k) === 'on'),
+    ['lights', 'cross', 'composer'].map((k) => k + '=' + root.getAttribute('data-fx-' + k)).join(','))
 
   check('setMode(low) 生效', (handle.setMode('low'), root.getAttribute('data-en-mode') === 'low'))
   handle.setMode('full')
@@ -292,10 +295,24 @@ async function scenarioHost() {
   check('destroy 后节点移除', stage.children.length === 0)
 }
 
+async function scenarioFxPersisted() {
+  const log = { registered: [] }
+  const win = makeWindow({ store: { 'dsh.energy.fx': JSON.stringify({ lights: 0, speed: 200, hoverDepth: 0 }) } })
+  const plugin = await load(win, { host: makeHost(log) })
+  plugin.apply({ slots: { inject: (n, f) => f(), register: () => () => {} } })
+  win.__flush(50)
+  const stage = makeNode('div')
+  log.registered[0].mount(stage, { mode: 'full', reducedMotion: false })
+  const root = stage.children[0]
+  check('读回关闭的 lights', root.getAttribute('data-fx-lights') === 'off', String(root.getAttribute('data-fx-lights')))
+  check('读回 hoverDepth=0 时其余效果仍开', root.getAttribute('data-fx-cross') === 'on')
+}
+
 console.log('energy-skin smoke')
 await scenarioStandalone()
 await scenarioDisabled()
 await scenarioHost()
+await scenarioFxPersisted()
 
 if (failed) {
   console.log(`\n${failed} 项失败`)
