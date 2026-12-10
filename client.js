@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.11.6'
+const SKIN_VERSION = '0.12.0'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -36,6 +36,8 @@ const CSS = [
   // 这才是 0.3.1 仍把核显吃满的原因。柔光用「宽过渡的 radial-gradient」直接画，观感等价、成本接近 0。
   '.en-root{--en-a:#ff5d7d;--en-b:#2f6df6;--en-c:#12c7d6;--en-d:#9b6cf6;--en-fish:#12202e;',
   '.en-base,.en-glow{opacity:var(--en-tint,1)}',
+  '.en-base{transition:filter 1.5s linear,opacity 1.1s ease}',
+  '.en-root[data-en-flow="off"] .en-layer,.en-root[data-en-flow="off"] .en-sheen,.en-root[data-en-flow="off"] .en-cross{animation-play-state:paused}',
   'position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:strict;z-index:0;isolation:isolate;',
   'background:radial-gradient(120% 92% at 10% 4%,rgba(255,205,224,.95) 0%,rgba(255,205,224,0) 52%),radial-gradient(115% 95% at 92% 8%,rgba(186,226,255,.95) 0%,rgba(186,226,255,0) 56%),radial-gradient(95% 85% at 74% 94%,rgba(214,224,255,.85) 0%,rgba(214,224,255,0) 68%),linear-gradient(180deg,#fbf7f6,#f2f3fa)}',
 
@@ -85,34 +87,6 @@ const CSS = [
   '.en-frame::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;',
   'background:linear-gradient(120deg,color-mix(in srgb,var(--en-a) 55%,transparent),color-mix(in srgb,var(--en-b) 35%,transparent) 45%,color-mix(in srgb,var(--en-c) 60%,transparent));',
   '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}',
-  // 上浮光点：只铺在左侧栏那一条竖带上，从底部不断往上冒；跟着花费变密变快。
-  '.en-float{position:absolute;left:var(--en-side-x,0px);top:0;bottom:0;width:var(--en-side-w,220px);overflow:hidden}',
-  '.en-float i{position:absolute;bottom:-14px;will-change:transform,opacity;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:0;',
-  'box-shadow:0 0 10px 1px currentColor;animation:en-rise calc(var(--en-dur-rise,9s) / var(--en-burn-density,1)) linear infinite}',
-  '.en-float i:nth-child(1){left:3%;animation-delay:0.0s;width:5px;height:5px;color:var(--en-c)}',
-  '.en-float i:nth-child(2){left:7%;animation-delay:1.4s;width:5px;height:5px;color:var(--en-a)}',
-  '.en-float i:nth-child(3){left:11%;animation-delay:2.7s;width:3px;height:3px;color:var(--en-b)}',
-  '.en-float i:nth-child(4){left:15%;animation-delay:4.1s;width:6px;height:6px;color:var(--en-d)}',
-  '.en-float i:nth-child(5){left:19%;animation-delay:5.5s;width:5px;height:5px;color:var(--en-c)}',
-  '.en-float i:nth-child(6){left:23%;animation-delay:6.9s;width:5px;height:5px;color:var(--en-a)}',
-  '.en-float i:nth-child(7){left:27%;animation-delay:0.0s;width:5px;height:5px;color:var(--en-b)}',
-  '.en-float i:nth-child(8){left:31%;animation-delay:1.4s;width:3px;height:3px;color:var(--en-d)}',
-  '.en-float i:nth-child(9){left:35%;animation-delay:2.8s;width:5px;height:5px;color:var(--en-c)}',
-  '.en-float i:nth-child(10){left:39%;animation-delay:4.1s;width:5px;height:5px;color:var(--en-a)}',
-  '.en-float i:nth-child(11){left:43%;animation-delay:5.5s;width:6px;height:6px;color:var(--en-b)}',
-  '.en-float i:nth-child(12){left:47%;animation-delay:6.9s;width:5px;height:5px;color:var(--en-d)}',
-  '.en-float i:nth-child(13){left:52%;animation-delay:0.0s;width:3px;height:3px;color:var(--en-c)}',
-  '.en-float i:nth-child(14){left:56%;animation-delay:1.4s;width:5px;height:5px;color:var(--en-a)}',
-  '.en-float i:nth-child(15){left:60%;animation-delay:2.8s;width:5px;height:5px;color:var(--en-b)}',
-  '.en-float i:nth-child(16){left:64%;animation-delay:4.2s;width:5px;height:5px;color:var(--en-d)}',
-  '.en-float i:nth-child(17){left:68%;animation-delay:5.5s;width:5px;height:5px;color:var(--en-c)}',
-  '.en-float i:nth-child(18){left:72%;animation-delay:6.9s;width:3px;height:3px;color:var(--en-a)}',
-  '.en-float i:nth-child(19){left:76%;animation-delay:0.1s;width:5px;height:5px;color:var(--en-b)}',
-  '.en-float i:nth-child(20){left:80%;animation-delay:1.4s;width:5px;height:5px;color:var(--en-d)}',
-  '.en-float i:nth-child(21){left:84%;animation-delay:2.8s;width:5px;height:5px;color:var(--en-c)}',
-  '.en-float i:nth-child(22){left:88%;animation-delay:4.2s;width:5px;height:5px;color:var(--en-a)}',
-  '.en-float i:nth-child(23){left:92%;animation-delay:5.5s;width:3px;height:3px;color:var(--en-b)}',
-  '.en-float i:nth-child(24){left:97%;animation-delay:6.9s;width:5px;height:5px;color:var(--en-d)}',
   '.en-fish{position:absolute;left:50%;bottom:7%;width:0;height:0;display:none;color:var(--en-fish)}',
   '.en-whale-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--en-fish)}',
   '.en-root[data-whale="fallback"] .en-fish{display:none}',
@@ -143,7 +117,6 @@ const CSS = [
   '.en-root[data-en="responding"] .en-layer.c{animation-duration:calc(var(--en-dur-c,35s) / var(--en-boost,1))}',
   '.en-root[data-en="responding"] .en-layer.d{animation-duration:calc(var(--en-dur-d,42s) / var(--en-boost,1))}',
   '.en-root[data-en="responding"] .en-sheen{animation-duration:calc(var(--en-dur-sheen,40s) / var(--en-boost,1))}',
-  '.en-root[data-en="responding"] .en-float i{animation-duration:calc(var(--en-dur-rise,9s) / var(--en-boost,1))}',
   '.en-root[data-en="ready"] .en-cross{background:radial-gradient(34% 30% at 52% 46%,var(--en-a) 0%,var(--en-c) 46%,transparent 78%)}',
 
   // 鼠标经过侧栏/列表时的 Google 式状态层（8% hover / 12% selected 的口径，圆角胶囊）。
@@ -156,27 +129,20 @@ const CSS = [
   '.en-root[data-en-mode="balanced"] .en-sheen{display:none}',
   '.en-root[data-en-mode="balanced"] .en-layer.c,.en-root[data-en-mode="balanced"] .en-layer.d{display:none}',
   '.en-root[data-en-mode="balanced"] .en-cross.b{display:none}',
-  '.en-root[data-en-mode="balanced"] .en-float i{animation-duration:calc(var(--en-dur-rise,9s) * 1.7)}',
-  '.en-root[data-en-mode="balanced"] .en-float i:nth-child(n+7){display:none}',
   '.en-root[data-en-mode="balanced"] .en-cross{animation:none}',
   '.en-root[data-en-mode="low"] .en-layer,.en-root[data-en-mode="low"] .en-cross{animation:none;opacity:calc(.5 * var(--en-i,1) * var(--en-lights,1))}',
   '.en-root[data-en-mode="low"] .en-whale{opacity:.6}',
   '.en-root[data-en-mode="low"] .en-fish--leap .en-whale{animation:en-blink .45s ease-out}',
   '.en-root[data-en-paused="on"] *{animation-play-state:paused !important}',
   // 花费档：越多上浮粒子（14 颗里按档显示）。
-  '.en-root[data-en-burn="none"] .en-float i:nth-child(n+3){display:none}',
-  '.en-root[data-en-burn="low"] .en-float i:nth-child(n+6){display:none}',
-  '.en-root[data-en-burn="mid"] .en-float i:nth-child(n+10){display:none}',
   // 鲸跃时整块画布放大一点，让「跃出」在视觉上成立。
   '.en-root[data-en-leap="on"] .en-whale-canvas{transform:scale(1.18)}',
   '.en-root[data-en-leap="on"] .en-fish{transform:scale(1.25)}',
   // 浅色底：加色光几乎看不见，抬高层的不透明度补回来。
   'body:not([data-ds-dark-theme]) .en-band{opacity:calc(.8 * var(--en-ui,1))}',
-  'body:not([data-ds-dark-theme]) .en-float i{opacity:.8;box-shadow:0 0 10px 1px currentColor}',
 
   '.en-root[data-fx-lights="off"] .en-layer{display:none}',
   '.en-root[data-fx-sheen="off"] .en-sheen{display:none}',
-  '.en-root[data-fx-floats="off"] .en-float{display:none}',
   '.en-root[data-fx-cross="off"] .en-cross{display:none}',
 
   '@keyframes en-drift-a{0%,100%{transform:translate3d(-7%,3%,0) scale(1)}50%{transform:translate3d(9%,-7%,0) scale(1.16)}}',
@@ -186,7 +152,6 @@ const CSS = [
   '@keyframes en-breathe{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}',
   '@keyframes en-cross-walk{0%,100%{transform:translate3d(-6%,3%,0)}33%{transform:translate3d(7%,-4%,0)}66%{transform:translate3d(2%,7%,0)}}',
   '@keyframes en-sheen{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}',
-  '@keyframes en-rise{0%{opacity:0;transform:translateY(0)}12%{opacity:.9}78%{opacity:.5}100%{opacity:0;transform:translateY(-88vh)}}',
   '@keyframes en-leap{0%{translate:0 0;rotate:0deg;opacity:0}12%{opacity:1}45%{translate:0 -92px;rotate:-12deg}',
   '60%{translate:0 -104px;rotate:-4deg}85%{translate:0 0;rotate:8deg;opacity:1}100%{opacity:0}}',
   '@keyframes en-splash{0%{opacity:0;transform:translate(0,0)}20%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),-18px)}}',
@@ -610,22 +575,6 @@ function createSurface(doc, win, container, ctx) {
 
   let glow = null
 
-  const floats = doc.createElement('div')
-  floats.setAttribute('class', 'en-float')
-  const FLOAT_N = 32
-  for (let i = 0; i < FLOAT_N; i += 1) {
-    const dot = doc.createElement('i')
-    const left = 4 + Math.random() * 92
-    const size = 3 + Math.random() * 4
-    dot.setAttribute(
-      'style',
-      'left:' + left.toFixed(1) + '%;width:' + size.toFixed(1) + 'px;height:' + size.toFixed(1) +
-        'px;animation-delay:' + (-Math.random() * 12).toFixed(2) + 's;animation-duration:' +
-        (7 + Math.random() * 8).toFixed(2) + 's',
-    )
-    floats.appendChild(dot)
-  }
-  root.appendChild(floats)
 
   const fish = doc.createElement('div')
   fish.setAttribute('class', 'en-fish')
@@ -694,16 +643,54 @@ function createSurface(doc, win, container, ctx) {
     style.setProperty('--en-dur-d', (42 / speed).toFixed(2) + 's')
     style.setProperty('--en-dur-sheen', (40 / speed).toFixed(2) + 's')
     style.setProperty('--en-dur-cross', (17 / speed).toFixed(2) + 's')
-    style.setProperty('--en-dur-rise', (9 / Math.sqrt(speed)).toFixed(2) + 's')
     style.setProperty('--en-tint', String(Math.max(0.05, Math.min(1, readTint(win) / 100))))
     style.setProperty('--en-lights', String(amt('lights') / 100))
     style.setProperty('--en-sheen', String(amt('sheen') / 100))
-    style.setProperty('--en-floats', String(amt('floats') / 100))
     style.setProperty('--en-cross', String(amt('cross') / 100))
     style.setProperty('--en-ui', String(amt('ui') / 100))
     if (glow) safe(() => glow.setFx(fx))
   }
   applyFx()
+
+  // ── 能量：吞吐量抬高亮度与流速，花费把色相从冷（青蓝）推向暖（品红/橙），
+  //    两者都走 lerp + CSS transition，所以会话开始/结束是渐变而不是跳变。
+  let liveTarget = 0
+  let liveNow = 0
+  let costTarget = 0
+  let costNow = 0
+  let mixer = 0
+  function paintEnergy() {
+    const base = safe(() => root.querySelector('.en-base'), null)
+    const c = costNow / 15
+    if (base && base.style && base.style.setProperty) {
+      safe(() => {
+        base.style.filter =
+          'hue-rotate(' + (-46 + c * 168).toFixed(1) + 'deg) saturate(' +
+          (1 + c * 0.55).toFixed(2) + ') brightness(' + (0.92 + liveNow * 0.22).toFixed(2) + ')'
+        base.style.opacity = String(
+          Math.max(0.12, Math.min(1, (readTint(win) / 100) * (0.78 + liveNow * 0.22))),
+        )
+      })
+    }
+    safe(() => root.style.setProperty('--en-tint', String(Math.max(0.12, (0.78 + liveNow * 0.22)))))
+  }
+  function stepMix() {
+    const dl = liveTarget - liveNow
+    const dc = costTarget - costNow
+    liveNow += dl * 0.22
+    costNow += dc * 0.18
+    if (Math.abs(dl) < 0.004) liveNow = liveTarget
+    if (Math.abs(dc) < 0.02) costNow = costTarget
+    paintEnergy()
+    if (liveNow === liveTarget && costNow === costTarget && mixer) {
+      safe(() => win.clearInterval(mixer))
+      mixer = 0
+    }
+  }
+  function kick() {
+    if (mixer) return
+    mixer = safe(() => win.setInterval(stepMix, 220), 0)
+  }
 
   /* 鼠标效果已删除：不再监听 pointermove。 */
   /* 鼠标效果已删除：不监听 pointermove，也不写 --en-mx/--en-py。 */
@@ -775,12 +762,18 @@ function createSurface(doc, win, container, ctx) {
     return true
   }
 
+  function setFlow(on) {
+    if (destroyed) return
+    safe(() => root.setAttribute('data-en-flow', on ? 'on' : 'off'))
+  }
+
   function setState(next) {
     if (destroyed) return
     safe(() => root.setAttribute('data-en', next))
   }
 
   applyAttrs()
+  safe(() => root.setAttribute('data-en-flow', 'off'))
   glow = attachCanvasGlow(doc, win, root, glowCanvas)
   if (glow) safe(() => glow.setFx(fx))
   const governor = attachGovernor()
@@ -873,12 +866,8 @@ function createSurface(doc, win, container, ctx) {
     safe(() => root.setAttribute('data-en-energy', e.toFixed(2)))
     // 活动时：背景变亮 + 动画提速。联动强度为 0 时完全不参与。
     const link = Math.max(0, Number(fx.activity) || 0) / 100
-    const boost = 1 + e * 1.6 * link
-    const st = safe(() => root.style, null)
-    if (st && st.setProperty) {
-      st.setProperty('--en-boost', boost.toFixed(2))
-      st.setProperty('--en-live', (1 + e * 0.55 * link).toFixed(2))
-    }
+    liveTarget = Math.max(0, Math.min(1, e * link))
+    kick()
     safe(() => {
       win.__energySkinLive = { energy: e, burn: Number(win.__energySkinLive && win.__energySkinLive.burn) || 0 }
     })
@@ -890,8 +879,8 @@ function createSurface(doc, win, container, ctx) {
     const n = raw * link
     const th = n > 0.72 ? 'high' : n > 0.4 ? 'mid' : n > 0.12 ? 'low' : 'none'
     if (root.getAttribute('data-en-burn') !== th) root.setAttribute('data-en-burn', th)
-    root.style.setProperty('--en-burn', n.toFixed(2))
-    root.style.setProperty('--en-burn-density', String(1 + n * 2.4))
+    costTarget = Math.max(0, Math.min(15, n * 15))
+    kick()
     safe(() => {
       win.__energySkinLive = { energy: Number(win.__energySkinLive && win.__energySkinLive.energy) || 0, burn: n }
     })
@@ -926,6 +915,7 @@ function createSurface(doc, win, container, ctx) {
     setBurn,
     setMode,
     setState,
+    setFlow,
     setTheme,
     setSession,
     getTheme: () => themeChoice,
@@ -1262,7 +1252,6 @@ function wireLeaps(doc, win, leap) {
     if (!btn) return
     const words = (btn.getAttribute('aria-label') || '') + ' ' + (btn.getAttribute('title') || '') + ' ' + (btn.textContent || '')
     if (/发送|send/i.test(words)) safe(leap)
-    else if (/新会话|新对话|new chat/i.test(words)) safe(leap)
   }
   doc.addEventListener('keydown', onKey, true)
   doc.addEventListener('click', onClick, true)
@@ -1300,6 +1289,7 @@ function createMachine(surface, win) {
     safe(() => surface.setBurn(Math.min(1, (burned * 5e-6) / 15)))
     lastAt = now
     last = n
+    safe(() => surface.setFlow(true))
     surface.setState('responding')
     clearTimers()
     quiet = win.setTimeout(() => {
@@ -1321,6 +1311,7 @@ function createMachine(surface, win) {
 
   function finish() {
     clearTimers()
+    safe(() => win.setTimeout(() => safe(() => surface.setFlow(false)), 1200))
     safe(() => surface.setEnergy(0.05))
     surface.setState('ready')
     safe(() => surface.leap())
@@ -1870,9 +1861,8 @@ const FX_DEFS = [
   { key: 'lights', group: '背景', label: '四层漂移光', hint: '粉/蓝/紫/青四团主色光，动得最明显的就是它', kind: 'range', min: 0, max: 240, step: 10, def: 150, unit: '%' },
   { key: 'sheen', group: '背景', label: '旋转光带', hint: '横跨屏幕缓慢旋转的一条彩色光带', kind: 'range', min: 0, max: 240, step: 10, def: 120, unit: '%' },
   { key: 'cross', group: '光效', label: '交叠高光', hint: '两团光交汇处混出的第三种颜色（1+1=3）', kind: 'range', min: 0, max: 240, step: 10, def: 130, unit: '%' },
-  { key: 'floats', group: '光效', label: '上浮光点', hint: '从底部升起的小光点，会话越活跃越密', kind: 'range', min: 0, max: 240, step: 10, def: 120, unit: '%' },
   { key: 'activity', group: '联动', label: '会话活动联动', hint: '会话在跑时背景加速、变亮；0 = 完全静止不联动', kind: 'range', min: 0, max: 300, step: 10, def: 150, unit: '%' },
-  { key: 'burn', group: '联动', label: '花费联动', hint: '本会话累计输出越多，上浮光点越密（约 4000 token 满档）', kind: 'range', min: 0, max: 300, step: 10, def: 150, unit: '%' },
+  { key: 'burn', group: '联动', label: '花费配色', hint: '本会话花费越高，背景色相从冷青蓝推向暖品红（0–15 元）', kind: 'range', min: 0, max: 300, step: 10, def: 150, unit: '%' },
   { key: 'ui', group: '状态', label: '侧栏状态层', hint: '侧栏 hover 8% / 选中 12% 的胶囊底色', kind: 'range', min: 0, max: 200, step: 10, def: 100, unit: '%' },
 ]
 const THEME_KEY = 'dsh.energy.theme'
@@ -1903,7 +1893,6 @@ function fxDefaultsLight() {
   out.lights = 190
   out.sheen = 160
   out.cross = 170
-  out.floats = 150
   return out
 }
 function fxDefaultsFor(theme) {
@@ -2110,12 +2099,6 @@ function createAdapter(doc, win) {
         }
       })
       const unwireLeaps = wireLeaps(doc, win, () => safe(() => surface.leap()))
-      // 空态进入时跃一次：皮肤刚挂上时给一个「系统在呼吸」的信号。
-      safe(() => {
-        win.setTimeout(() => {
-          if (machine) surface.leap()
-        }, 700)
-      })
       mounted = {
         setMode(mode) {
           writeChoice(win, mode)
