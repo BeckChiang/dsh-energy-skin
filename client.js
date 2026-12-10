@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.11.3'
+const SKIN_VERSION = '0.11.4'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -35,6 +35,7 @@ const CSS = [
   // 规则：大图层一律不用 filter/backdrop-filter —— 模糊会把整屏内容拷进离屏纹理再逐帧合成，
   // 这才是 0.3.1 仍把核显吃满的原因。柔光用「宽过渡的 radial-gradient」直接画，观感等价、成本接近 0。
   '.en-root{--en-a:#ff5d7d;--en-b:#2f6df6;--en-c:#12c7d6;--en-d:#9b6cf6;--en-fish:#12202e;',
+  '.en-base,.en-glow{opacity:var(--en-tint,1)}',
   'position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:strict;z-index:0;isolation:isolate;',
   'background:radial-gradient(120% 92% at 10% 4%,rgba(255,205,224,.95) 0%,rgba(255,205,224,0) 52%),radial-gradient(115% 95% at 92% 8%,rgba(186,226,255,.95) 0%,rgba(186,226,255,0) 56%),radial-gradient(95% 85% at 74% 94%,rgba(214,224,255,.85) 0%,rgba(214,224,255,0) 68%),linear-gradient(180deg,#fbf7f6,#f2f3fa)}',
 
@@ -631,7 +632,8 @@ function createSurface(doc, win, container, ctx) {
   }, () => readFish(win))
   if (whaleFx && whaleFx.reflow) safe(() => whaleFx.reflow())
   const regions = attachRegions(doc, win, root)
-  const pulse = attachPulse(doc, win, root, regions.frame)
+  const sink = { onActivity: null, onThinking: null, onFinish: null }
+  const pulse = attachPulse(doc, win, root, regions.frame, sink)
   container.appendChild(root)
 
   let mode = ctx && ctx.mode ? ctx.mode : detectMode(win)
@@ -671,6 +673,7 @@ function createSurface(doc, win, container, ctx) {
     style.setProperty('--en-dur-sheen', (40 / speed).toFixed(2) + 's')
     style.setProperty('--en-dur-cross', (17 / speed).toFixed(2) + 's')
     style.setProperty('--en-dur-rise', (9 / Math.sqrt(speed)).toFixed(2) + 's')
+    style.setProperty('--en-tint', String(Math.max(0.05, Math.min(1, readTint(win) / 100))))
     style.setProperty('--en-lights', String(amt('lights') / 100))
     style.setProperty('--en-sheen', String(amt('sheen') / 100))
     style.setProperty('--en-floats', String(amt('floats') / 100))
@@ -891,6 +894,11 @@ function createSurface(doc, win, container, ctx) {
 
   return {
     root,
+    bindActivity(onActivity, onThinking, onFinish) {
+      sink.onActivity = onActivity
+      sink.onThinking = onThinking
+      sink.onFinish = onFinish
+    },
     preview,
     setEnergy,
     setBurn,
@@ -1035,16 +1043,18 @@ function attachLens(doc, win) {
  */
 /**
  * 主光团：一张降采样 canvas（1/2.6 分辨率，CSS 拉伸）画 6 团柔光，20fps。
- * 之前 4 个全屏 CSS 图层各带一条 transform 动画 + 巨大渐变纹理，iGPU 上接近全屏合成；
- * 现在只有这一张纹理在动，GPU 显存与合成面积都降一个数量级。
+ *
+ * 活动来源不依赖 tokenUsage 投影（它按步结算，流式过程中常常一动不动）：
+ * 这里直接量会话正文的字数增长，按 2 字 ≈ 1 token 估，再折成花费。
+ * 跑会话 → 光团加速变亮；停下来 → 静默 1.2s 判定「回答落定」→ 鲸跃。
  */
-function attachPulse(doc, win, root, frame) {
+function attachPulse(doc, win, root, frame, sink) {
   let timer = 0
   let destroyed = false
   let lastLen = -1
-  let busyUntil = 0
-  let turnChars = 0
-  let lastTurnAt = 0
+  let accChars = 0
+  let wasRunning = false
+  let lastGrow = 0
 
   function isRunning() {
     return Boolean(
@@ -1059,45 +1069,40 @@ function attachPulse(doc, win, root, frame) {
   }
 
   function contentNode() {
-    const scope = safe(() => doc.querySelector('main, [role="main"]'), null) || doc.body
-    return scope
+    return safe(() => doc.querySelector('main, [role="main"]'), null) || doc.body
   }
 
   function sample() {
-    if (destroyed) return
+    if (destroyed || !sink) return
     const node = contentNode()
     if (!node) return
-    const text = safe(() => node.textContent || '', '')
-    const len = text.length
-    if (lastLen < 0) {
-      lastLen = len
-      return
-    }
+    const len = safe(() => (node.textContent || '').length, 0)
+    const now = Date.now()
+    const running = isRunning()
+    if (lastLen < 0) lastLen = len
     const delta = Math.max(0, len - lastLen)
     lastLen = len
-    const now = Date.now()
     if (delta > 0) {
-      turnChars += delta
-      lastTurnAt = now
-      busyUntil = now + 1400
-    } else if (now - lastTurnAt > 6000) {
-      turnChars = 0
+      accChars += delta
+      lastGrow = now
+      const tokens = Math.round(accChars / 2)
+      safe(() => sink.onActivity && sink.onActivity(tokens, true))
+    } else if (running) {
+      safe(() => sink.onThinking && sink.onThinking())
     }
-    const speed = Math.min(2, delta / 45)
-    const burn = Math.min(2, 1 + turnChars / 6000)
-    const running = isRunning()
-    const working = running || now < busyUntil
-    const visual = working ? Math.max(0.2, running ? Math.max(speed, 0.2) : speed) : 0
-    safe(() => root.style.setProperty('--en-speed', String(visual)))
-    safe(() => root.style.setProperty('--en-burn', String(burn)))
     if (frame) {
-      const next = working ? 'working' : 'idle'
+      const next = running ? 'working' : 'idle'
       if (frame.getAttribute('data-en-state') !== next) frame.setAttribute('data-en-state', next)
     }
+    if (wasRunning && !running && now - lastGrow > 900) {
+      wasRunning = false
+      safe(() => sink.onFinish && sink.onFinish())
+    }
+    if (running) wasRunning = true
   }
 
   sample()
-  timer = safe(() => win.setInterval(sample, 700), 0)
+  timer = safe(() => win.setInterval(sample, 600), 0)
   safe(() => doc.addEventListener('visibilitychange', sample))
   return {
     destroy() {
@@ -1105,10 +1110,6 @@ function attachPulse(doc, win, root, frame) {
       safe(() => win.clearInterval(timer))
       timer = 0
       safe(() => doc.removeEventListener('visibilitychange', sample))
-      if (root) {
-        safe(() => root.style.removeProperty('--en-speed'))
-        safe(() => root.style.removeProperty('--en-burn'))
-      }
     },
   }
 }
@@ -1272,9 +1273,9 @@ function createMachine(surface, win) {
     const dt = lastAt ? Math.max(120, now - lastAt) : 1200
     // 会话产出速度 → 背景光团的呼吸速度（每秒 token 数，60 封顶）。
     safe(() => surface.setEnergy(Math.min(1, (gained / dt) * 1000 / 25)))
-    // 累计花费 → 上浮粒子密度（相对量：4000 token 视为满档，不做真实计费）。
+    // 累计花费 → 上浮粒子密度：按 ¥5/百万 token 估，15 元封顶到最密。
     burned += gained
-    safe(() => surface.setBurn(Math.min(1, burned / 4000)))
+    safe(() => surface.setBurn(Math.min(1, (burned * 5e-6) / 15)))
     lastAt = now
     last = n
     surface.setState('responding')
@@ -1293,11 +1294,24 @@ function createMachine(surface, win) {
 
   function thinking() {
     surface.setState('thinking')
+    safe(() => surface.setEnergy(0.32))
+  }
+
+  function finish() {
+    clearTimers()
+    safe(() => surface.setEnergy(0.05))
+    surface.setState('ready')
+    safe(() => surface.leap())
+    settle = win.setTimeout(() => {
+      settle = 0
+      surface.setState('idle')
+    }, 1800)
   }
 
   return {
     pulse,
     thinking,
+    finish,
     reset() {
       last = 0
       clearTimers()
@@ -1945,6 +1959,11 @@ function createAdapter(doc, win) {
     mount(stage, ctx) {
       const surface = createSurface(doc, win, stage, ctx || {})
       machine = createMachine(surface, win)
+      surface.bindActivity(
+        (tokens) => { if (machine) machine.pulse(tokens) },
+        () => { if (machine) machine.thinking() },
+        () => { if (machine) machine.finish() },
+      )
       currentMode = readChoice(win)
       ensureSurface(doc, readTint(win))
       panel = createPanel(doc, win, {
@@ -2022,7 +2041,10 @@ function createAdapter(doc, win) {
         setTint(v) {
           safe(() => win.localStorage.setItem(TINT_KEY, String(v)))
           const t = Math.max(0, Math.min(100, Number(v) || 0)) / 100
-          safe(() => stage.querySelector('.en-base').style.opacity = String(t))
+          safe(() => {
+            const el = stage.querySelector('.en-root') || stage
+            el.style.setProperty('--en-tint', String(t))
+          })
           safe(() => win.dispatchEvent(new win.Event('resize')))
         },
         hosted: () => !!win.__DSHSkinHost,
