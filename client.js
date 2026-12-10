@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.12.0'
+const SKIN_VERSION = '0.12.1'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -496,7 +496,6 @@ function attachWhale(doc, win, canvas, atlasUrl, onFail, getScale) {
         pixels = reader.getImageData(0, 0, source.width, source.height).data
         source.width = source.height = 0
         image.removeAttribute('src')
-        play()
       } catch (error) {
         fail(error)
       }
@@ -670,6 +669,7 @@ function createSurface(doc, win, container, ctx) {
         base.style.opacity = String(
           Math.max(0.12, Math.min(1, (readTint(win) / 100) * (0.78 + liveNow * 0.22))),
         )
+        root.style.setProperty('--en-boost', (1 + liveNow * 1.6).toFixed(2))
       })
     }
     safe(() => root.style.setProperty('--en-tint', String(Math.max(0.12, (0.78 + liveNow * 0.22)))))
@@ -875,8 +875,8 @@ function createSurface(doc, win, container, ctx) {
   }
   function setBurn(v) {
     const raw = Math.max(0, Math.min(1, Number(v) || 0))
-    const link = Math.max(0, Number(fx.burn) || 0) / 100
-    const n = raw * link
+    const link = Math.max(0, Math.min(2, Number(fx.burn) || 0) / 100)
+    const n = raw * Math.min(1.5, link)
     const th = n > 0.72 ? 'high' : n > 0.4 ? 'mid' : n > 0.12 ? 'low' : 'none'
     if (root.getAttribute('data-en-burn') !== th) root.setAttribute('data-en-burn', th)
     costTarget = Math.max(0, Math.min(15, n * 15))
@@ -916,6 +916,16 @@ function createSurface(doc, win, container, ctx) {
     setMode,
     setState,
     setFlow,
+    simulate(rate, cost) {
+      liveTarget = Math.max(0, Math.min(1, Number(rate) || 0))
+      costTarget = Math.max(0, Math.min(15, Number(cost) || 0))
+      kick()
+    },
+    resetSession() {
+      liveTarget = 0
+      costTarget = 0
+      kick()
+    },
     setTheme,
     setSession,
     getTheme: () => themeChoice,
@@ -1568,9 +1578,56 @@ function createPanel(doc, win, api) {
       }
     }
 
+    const simSec = doc.createElement('div')
+    simSec.className = 'en-p-sec'
+    simSec.textContent = '模拟（不用发消息也能试）'
+    panel.appendChild(simSec)
+    const simRows = []
+    for (const spec of [
+      { key: 'rate', label: '模拟吞吐', hint: '装成会话正在以这个速度产出', min: 0, max: 100, step: 5, def: 0, unit: '%' },
+      { key: 'cost', label: '模拟花费', hint: '直接看 0–15 元对应的配色', min: 0, max: 15, step: 1, def: 0, unit: '元' },
+    ]) {
+      const row = doc.createElement('div')
+      row.className = 'en-p-row'
+      const lab = doc.createElement('span')
+      lab.className = 'en-p-lab'
+      lab.textContent = spec.label
+      lab.title = spec.hint
+      const wrap = doc.createElement('span')
+      wrap.className = 'en-p-slider'
+      const input = doc.createElement('input')
+      input.type = 'range'
+      input.min = String(spec.min)
+      input.max = String(spec.max)
+      input.step = String(spec.step)
+      input.value = String(spec.def)
+      const val = doc.createElement('b')
+      val.className = 'en-p-val'
+      val.textContent = spec.def + spec.unit
+      input.addEventListener('input', () => {
+        val.textContent = input.value + spec.unit
+        const rate = simRows.rate ? Number(simRows.rate.input.value) / 100 : 0
+        const cost = simRows.cost ? Number(simRows.cost.input.value) : 0
+        api.simulate && api.simulate(rate, cost)
+      })
+      wrap.appendChild(input)
+      wrap.appendChild(val)
+      row.appendChild(lab)
+      row.appendChild(wrap)
+      panel.appendChild(row)
+      simRows.push({ spec, input, val })
+      simRows[spec.key] = { input, val }
+    }
+    const simStop = doc.createElement('button')
+    simStop.type = 'button'
+    simStop.className = 'en-p-act'
+    simStop.textContent = '结束模拟（回到真实会话）'
+    simStop.addEventListener('click', () => api.resetSim && api.resetSim())
+    panel.appendChild(simStop)
+
   const hueNote = doc.createElement('p')
   hueNote.className = 'en-p-note'
-  hueNote.textContent = '色相摆动已并入「旋转光带」：逐帧滤镜会把核显喂满，改成静态色相 + 旋转位移，观感接近但几乎不耗 GPU。'
+  hueNote.textContent = '背景色相跟着本会话花费走：0 元偏冷青蓝，15 元偏暖品红，切换会话时会缓缓退回冷色。'
   panel.appendChild(hueNote)
 
   const fxThemeNote = doc.createElement('p')
@@ -1998,6 +2055,8 @@ function createAdapter(doc, win) {
           if (panel) panel.refresh()
         },
         preview: () => safe(() => surface.preview()),
+        simulate: (rate, cost) => safe(() => surface.simulate(rate, cost)),
+        resetSim: () => safe(() => surface.resetSession()),
         getTheme: () => safe(() => surface.getTheme(), 'auto'),
         setTheme(next) {
           safe(() => surface.setTheme(next))
@@ -2110,6 +2169,9 @@ function createAdapter(doc, win) {
         setSession(running) {
           safe(() => surface.setSession(running))
         },
+        resetSession() {
+          safe(() => surface.resetSession())
+        },
         destroy() {
           safe(() => unwireLeaps())
           if (machine) machine.stop()
@@ -2198,6 +2260,14 @@ window.__ModuleLoader__.load({
           /* 忽略 */
         }
       }, [tokens])
+      const sessionId = props && props.sessionId
+      React.useEffect(() => {
+        try {
+          if (typeof window.__energySkinReset === 'function') window.__energySkinReset()
+        } catch (_) {
+          /* 忽略 */
+        }
+      }, [sessionId])
       return null
     }
 
@@ -2226,6 +2296,7 @@ window.__ModuleLoader__.load({
 
         window.__energySkinPulse = (tokens) => adapter.pulse(tokens)
         window.__energySkinSession = (running) => adapter.setSession(running)
+        window.__energySkinReset = () => safe(() => { if (mounted) mounted.resetSession() })
         window.__energySkin = {
           id: SKIN_ID,
           enable() {
