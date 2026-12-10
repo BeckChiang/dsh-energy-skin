@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.11.5'
+const SKIN_VERSION = '0.11.6'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -44,7 +44,7 @@ const CSS = [
 
   // 四层漂移光：只有 transform/opacity。
   '.en-parallax{position:absolute;inset:0;translate:calc(var(--en-mx,0) * var(--en-depth,1) * 24px) calc(var(--en-my,0) * var(--en-depth,1) * 24px);contain:layout style}',
-  '.en-layer{position:absolute;inset:-8%;opacity:calc(.85 * var(--en-i,1) * var(--en-lights,1));transform:translate3d(0,0,0);contain:paint}',
+  '.en-layer{position:absolute;inset:-8%;opacity:calc(.85 * var(--en-i,1) * var(--en-lights,1));transform:translate3d(0,0,0);contain:paint;will-change:transform,opacity}',
   '.en-layer.a{background:radial-gradient(46% 40% at 30% 32%,var(--en-a) 0%,color-mix(in srgb,var(--en-a) 45%,transparent) 38%,transparent 78%);animation:en-drift-a var(--en-dur-a,20s) ease-in-out infinite}',
   '.en-layer.b{background:radial-gradient(48% 42% at 70% 54%,var(--en-b) 0%,color-mix(in srgb,var(--en-b) 45%,transparent) 40%,transparent 80%);animation:en-drift-b var(--en-dur-b,25s) ease-in-out infinite}',
   '.en-layer.c{background:radial-gradient(34% 30% at 62% 14%,var(--en-d) 0%,transparent 76%);opacity:calc(.6 * var(--en-i,1) * var(--en-lights,1))}',
@@ -86,8 +86,8 @@ const CSS = [
   'background:linear-gradient(120deg,color-mix(in srgb,var(--en-a) 55%,transparent),color-mix(in srgb,var(--en-b) 35%,transparent) 45%,color-mix(in srgb,var(--en-c) 60%,transparent));',
   '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}',
   // 上浮光点：只铺在左侧栏那一条竖带上，从底部不断往上冒；跟着花费变密变快。
-  '.en-float{position:absolute;left:var(--en-side-x,0px);top:0;bottom:0;width:var(--en-side-w,200px);overflow:hidden}',
-  '.en-float i{position:absolute;bottom:-14px;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:0;',
+  '.en-float{position:absolute;left:var(--en-side-x,0px);top:0;bottom:0;width:var(--en-side-w,220px);overflow:hidden}',
+  '.en-float i{position:absolute;bottom:-14px;will-change:transform,opacity;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:0;',
   'box-shadow:0 0 10px 1px currentColor;animation:en-rise calc(var(--en-dur-rise,9s) / var(--en-burn-density,1)) linear infinite}',
   '.en-float i:nth-child(1){left:3%;animation-delay:0.0s;width:5px;height:5px;color:var(--en-c)}',
   '.en-float i:nth-child(2){left:7%;animation-delay:1.4s;width:5px;height:5px;color:var(--en-a)}',
@@ -115,7 +115,8 @@ const CSS = [
   '.en-float i:nth-child(24){left:97%;animation-delay:6.9s;width:5px;height:5px;color:var(--en-d)}',
   '.en-fish{position:absolute;left:50%;bottom:7%;width:0;height:0;display:none;color:var(--en-fish)}',
   '.en-whale-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--en-fish)}',
-  '.en-root[data-whale="fallback"] .en-fish{display:block}',
+  '.en-root[data-whale="fallback"] .en-fish{display:none}',
+  '.en-root[data-whale="fallback"][data-en-leap="on"] .en-fish{display:block}',
   '.en-whale{display:grid;grid-template-columns:repeat(9,6px);grid-auto-rows:6px;color:var(--en-fish);opacity:.85;translate:-50% 0}',
   '.en-whale i{display:block;width:6px;height:6px}',
   '.en-whale i.b{background:currentColor}',
@@ -318,7 +319,7 @@ function attachCanvasGlow(doc, win, root, canvas) {
   function frame(t) {
     if (!alive) return
     const mode = safe(() => root.getAttribute('data-en-mode'), 'full') || 'full'
-    const fpsLimit = mode === 'low' ? 0 : mode === 'balanced' ? 20 : 30
+    const fpsLimit = mode === 'low' ? 0 : mode === 'balanced' ? 16 : 24
     if (!fpsLimit) {
       raf = 0
       return
@@ -611,7 +612,19 @@ function createSurface(doc, win, container, ctx) {
 
   const floats = doc.createElement('div')
   floats.setAttribute('class', 'en-float')
-  for (let i = 0; i < 24; i += 1) floats.appendChild(doc.createElement('i'))
+  const FLOAT_N = 32
+  for (let i = 0; i < FLOAT_N; i += 1) {
+    const dot = doc.createElement('i')
+    const left = 4 + Math.random() * 92
+    const size = 3 + Math.random() * 4
+    dot.setAttribute(
+      'style',
+      'left:' + left.toFixed(1) + '%;width:' + size.toFixed(1) + 'px;height:' + size.toFixed(1) +
+        'px;animation-delay:' + (-Math.random() * 12).toFixed(2) + 's;animation-duration:' +
+        (7 + Math.random() * 8).toFixed(2) + 's',
+    )
+    floats.appendChild(dot)
+  }
   root.appendChild(floats)
 
   const fish = doc.createElement('div')
