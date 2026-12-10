@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.11.0'
+const SKIN_VERSION = '0.11.1'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -125,7 +125,14 @@ const CSS = [
   '.en-root[data-en="thinking"] .en-sheen{opacity:calc(.85 * var(--en-i,1) * var(--en-sheen,1));animation-duration:calc(var(--en-dur-sheen,34s) * .3)}',
   '.en-root[data-en="thinking"] .en-layer.a{animation-duration:calc(var(--en-dur-a,20s) * .38)}',
   '.en-root[data-en="thinking"] .en-layer.b{animation-duration:calc(var(--en-dur-b,25s) * .38)}',
-  '.en-root[data-en="responding"] .en-cross{opacity:calc(1 * var(--en-i,1) * var(--en-cross,1))}',
+  '.en-root[data-en="responding"] .en-cross{opacity:calc(1 * var(--en-i,1) * var(--en-cross,1) * var(--en-live,1))}',
+  '.en-root[data-en="responding"] .en-layer{opacity:calc(.85 * var(--en-i,1) * var(--en-lights,1) * var(--en-live,1))}',
+  '.en-root[data-en="responding"] .en-layer.a{animation-duration:calc(var(--en-dur-a,20s) / var(--en-boost,1))}',
+  '.en-root[data-en="responding"] .en-layer.b{animation-duration:calc(var(--en-dur-b,25s) / var(--en-boost,1))}',
+  '.en-root[data-en="responding"] .en-layer.c{animation-duration:calc(var(--en-dur-c,35s) / var(--en-boost,1))}',
+  '.en-root[data-en="responding"] .en-layer.d{animation-duration:calc(var(--en-dur-d,42s) / var(--en-boost,1))}',
+  '.en-root[data-en="responding"] .en-sheen{animation-duration:calc(var(--en-dur-sheen,40s) / var(--en-boost,1))}',
+  '.en-root[data-en="responding"] .en-float i{animation-duration:calc(var(--en-dur-rise,9s) / var(--en-boost,1))}',
   '.en-root[data-en="ready"] .en-cross{background:radial-gradient(34% 30% at 52% 46%,var(--en-a) 0%,var(--en-c) 46%,transparent 78%)}',
 
   // 鼠标经过侧栏/列表时的 Google 式状态层（8% hover / 12% selected 的口径，圆角胶囊）。
@@ -819,12 +826,32 @@ function createSurface(doc, win, container, ctx) {
   }
 
   function setEnergy(v) {
-    if (glow) safe(() => glow.setEnergy(v))
+    const e = Math.max(0, Math.min(1, Number(v) || 0))
+    safe(() => root.setAttribute('data-en-energy', e.toFixed(2)))
+    // 活动时：背景变亮 + 动画提速。联动强度为 0 时完全不参与。
+    const link = Math.max(0, Number(fx.activity) || 0) / 100
+    const boost = 1 + e * 1.6 * link
+    const st = safe(() => root.style, null)
+    if (st && st.setProperty) {
+      st.setProperty('--en-boost', boost.toFixed(2))
+      st.setProperty('--en-live', (1 + e * 0.55 * link).toFixed(2))
+    }
+    safe(() => {
+      win.__energySkinLive = { energy: e, burn: Number(win.__energySkinLive && win.__energySkinLive.burn) || 0 }
+    })
+    if (glow) safe(() => glow.setEnergy(e))
   }
   function setBurn(v) {
-    const n = Math.max(0, Math.min(1, Number(v) || 0))
-    root.setAttribute('data-en-burn', n > 0.72 ? 'high' : n > 0.4 ? 'mid' : n > 0.12 ? 'low' : 'none')
-    root.style.setProperty('--en-burn', String(n))
+    const raw = Math.max(0, Math.min(1, Number(v) || 0))
+    const link = Math.max(0, Number(fx.burn) || 0) / 100
+    const n = raw * link
+    const th = n > 0.72 ? 'high' : n > 0.4 ? 'mid' : n > 0.12 ? 'low' : 'none'
+    if (root.getAttribute('data-en-burn') !== th) root.setAttribute('data-en-burn', th)
+    root.style.setProperty('--en-burn', n.toFixed(2))
+    root.style.setProperty('--en-burn-density', String(1 + n * 0.8))
+    safe(() => {
+      win.__energySkinLive = { energy: Number(win.__energySkinLive && win.__energySkinLive.energy) || 0, burn: n }
+    })
   }
 
   /** 预览动效：临时放大强度 + 连跃三次，让用户一眼看到「动起来」是什么样。 */
@@ -1226,7 +1253,7 @@ function createMachine(surface, win) {
     const gained = n - last
     const dt = lastAt ? Math.max(120, now - lastAt) : 1200
     // 会话产出速度 → 背景光团的呼吸速度（每秒 token 数，60 封顶）。
-    safe(() => surface.setEnergy(Math.min(1, (gained / dt) * 1000 / 60)))
+    safe(() => surface.setEnergy(Math.min(1, (gained / dt) * 1000 / 25)))
     // 累计花费 → 上浮粒子密度（相对量：4000 token 视为满档，不做真实计费）。
     burned += gained
     safe(() => surface.setBurn(Math.min(1, burned / 4000)))
@@ -1535,7 +1562,7 @@ function createPanel(doc, win, api) {
   const fxReset = doc.createElement('button')
   fxReset.type = 'button'
   fxReset.className = 'en-p-act'
-  fxReset.textContent = '全部恢复默认（含配色/鲸鱼/鱼群）'
+  fxReset.textContent = '全部恢复默认（含配色/鲸鱼）'
   fxReset.addEventListener('click', () => api.resetFx && api.resetFx())
   const fxExport = doc.createElement('button')
   fxExport.type = 'button'
@@ -1808,6 +1835,8 @@ const FX_DEFS = [
   { key: 'sheen', group: '背景', label: '旋转光带', hint: '横跨屏幕缓慢旋转的一条彩色光带', kind: 'range', min: 0, max: 240, step: 10, def: 120, unit: '%' },
   { key: 'cross', group: '光效', label: '交叠高光', hint: '两团光交汇处混出的第三种颜色（1+1=3）', kind: 'range', min: 0, max: 240, step: 10, def: 130, unit: '%' },
   { key: 'floats', group: '光效', label: '上浮光点', hint: '从底部升起的小光点，会话越活跃越密', kind: 'range', min: 0, max: 240, step: 10, def: 120, unit: '%' },
+  { key: 'activity', group: '联动', label: '会话活动联动', hint: '会话在跑时背景加速、变亮；0 = 完全静止不联动', kind: 'range', min: 0, max: 300, step: 10, def: 150, unit: '%' },
+  { key: 'burn', group: '联动', label: '花费联动', hint: '本会话累计输出越多，上浮光点越密（约 4000 token 满档）', kind: 'range', min: 0, max: 300, step: 10, def: 150, unit: '%' },
   { key: 'ui', group: '状态', label: '侧栏状态层', hint: '侧栏 hover 8% / 选中 12% 的胶囊底色', kind: 'range', min: 0, max: 200, step: 10, def: 100, unit: '%' },
 ]
 const THEME_KEY = 'dsh.energy.theme'
@@ -2008,7 +2037,13 @@ function createAdapter(doc, win) {
               (rect ? '，全屏 ' + (rect.width > 0 && rect.height > 0 ? '是' : '否') : '')
             )
           }, '—')
-          return '舞台：' + info
+          const live = safe(() => {
+            const v = win.__energySkinLive || {}
+            const node = stage && stage.children && stage.children[0]
+            const burnTh = node && node.getAttribute ? node.getAttribute('data-en-burn') : ''
+            return '，活动 ' + (Number(v.energy) || 0).toFixed(2) + '，花费档 ' + (burnTh || 'none')
+          }, '')
+          return '舞台：' + info + live
         },
       })
       // 挂载现场的取证信息：管理器面板的「诊断」行会读它，用来区分
