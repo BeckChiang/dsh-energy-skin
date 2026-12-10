@@ -308,6 +308,7 @@ async function scenarioHost() {
   handle.setMode('full')
 
   adapter.pulse(12)
+  adapter.pulse(24)
   check('token 增长 → responding', root.getAttribute('data-en') === 'responding')
   win.__flush(1100)
   check('静默后 → ready', root.getAttribute('data-en') === 'ready')

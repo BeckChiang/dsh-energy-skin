@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.12.1'
+const SKIN_VERSION = '0.12.2'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -37,7 +37,15 @@ const CSS = [
   '.en-root{--en-a:#ff5d7d;--en-b:#2f6df6;--en-c:#12c7d6;--en-d:#9b6cf6;--en-fish:#12202e;',
   '.en-base,.en-glow{opacity:var(--en-tint,1)}',
   '.en-base{transition:filter 1.5s linear,opacity 1.1s ease}',
-  '.en-root[data-en-flow="off"] .en-layer,.en-root[data-en-flow="off"] .en-sheen,.en-root[data-en-flow="off"] .en-cross{animation-play-state:paused}',
+  '.en-root[data-en-flow="off"] .en-layer.a{animation-duration:calc(var(--en-dur-a,20s) * 1.7)}',
+  '.en-root[data-en-flow="off"] .en-layer.b{animation-duration:calc(var(--en-dur-b,25s) * 1.7)}',
+  '.en-root[data-en-flow="off"] .en-layer.c{animation-duration:calc(var(--en-dur-c,35s) * 1.7)}',
+  '.en-root[data-en-flow="off"] .en-layer.d{animation-duration:calc(var(--en-dur-d,42s) * 1.7)}',
+  '.en-root[data-en-flow="off"] .en-sheen{animation-duration:calc(var(--en-dur-sheen,40s) * 1.7)}',
+  // 花费色相：一层静态暖色叠加，只动 opacity，GPU 几乎白嫖。
+  '.en-warm{position:absolute;inset:-10%;pointer-events:none;opacity:var(--en-cost,0);mix-blend-mode:screen;',
+  'transition:opacity 1.6s ease;background:radial-gradient(58% 52% at 46% 48%,rgba(255,92,120,.62) 0%,rgba(255,150,90,.34) 42%,transparent 78%),',
+  'radial-gradient(52% 46% at 68% 62%,rgba(255,64,160,.5) 0%,rgba(160,80,255,.3) 45%,transparent 80%)}',
   'position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:strict;z-index:0;isolation:isolate;',
   'background:radial-gradient(120% 92% at 10% 4%,rgba(255,205,224,.95) 0%,rgba(255,205,224,0) 52%),radial-gradient(115% 95% at 92% 8%,rgba(186,226,255,.95) 0%,rgba(186,226,255,0) 56%),radial-gradient(95% 85% at 74% 94%,rgba(214,224,255,.85) 0%,rgba(214,224,255,0) 68%),linear-gradient(180deg,#fbf7f6,#f2f3fa)}',
 
@@ -126,10 +134,9 @@ const CSS = [
   'html[data-en-ui="on"] :is([aria-selected="true"],[data-selected="true"]){background-color:rgba(47,109,246,.14) !important}',
 
   // 档位。
-  '.en-root[data-en-mode="balanced"] .en-sheen{display:none}',
-  '.en-root[data-en-mode="balanced"] .en-layer.c,.en-root[data-en-mode="balanced"] .en-layer.d{display:none}',
-  '.en-root[data-en-mode="balanced"] .en-cross.b{display:none}',
-  '.en-root[data-en-mode="balanced"] .en-cross{animation:none}',
+  '.en-root[data-en-mode="balanced"] .en-sheen{opacity:.55}',
+  '.en-root[data-en-mode="balanced"] .en-layer.c,.en-root[data-en-mode="balanced"] .en-layer.d{opacity:calc(.5 * var(--en-i,1) * var(--en-lights,1))}',
+  '.en-root[data-en-mode="balanced"] .en-cross.b{opacity:.25}',
   '.en-root[data-en-mode="low"] .en-layer,.en-root[data-en-mode="low"] .en-cross{animation:none;opacity:calc(.5 * var(--en-i,1) * var(--en-lights,1))}',
   '.en-root[data-en-mode="low"] .en-whale{opacity:.6}',
   '.en-root[data-en-mode="low"] .en-fish--leap .en-whale{animation:en-blink .45s ease-out}',
@@ -565,6 +572,10 @@ function createSurface(doc, win, container, ctx) {
   sheen.setAttribute('class', 'en-sheen')
   root.appendChild(sheen)
 
+  const warm = doc.createElement('div')
+  warm.setAttribute('class', 'en-warm')
+  root.appendChild(warm)
+
   const cross = doc.createElement('div')
   cross.setAttribute('class', 'en-cross')
   root.appendChild(cross)
@@ -663,13 +674,11 @@ function createSurface(doc, win, container, ctx) {
     const c = costNow / 15
     if (base && base.style && base.style.setProperty) {
       safe(() => {
-        base.style.filter =
-          'hue-rotate(' + (-46 + c * 168).toFixed(1) + 'deg) saturate(' +
-          (1 + c * 0.55).toFixed(2) + ') brightness(' + (0.92 + liveNow * 0.22).toFixed(2) + ')'
         base.style.opacity = String(
           Math.max(0.12, Math.min(1, (readTint(win) / 100) * (0.78 + liveNow * 0.22))),
         )
         root.style.setProperty('--en-boost', (1 + liveNow * 1.6).toFixed(2))
+        root.style.setProperty('--en-cost', (c * 0.92).toFixed(3))
       })
     }
     safe(() => root.style.setProperty('--en-tint', String(Math.max(0.12, (0.78 + liveNow * 0.22)))))
@@ -732,8 +741,12 @@ function createSurface(doc, win, container, ctx) {
     root.setAttribute('data-en-theme', themeChoice)
   }
 
+  let lastLeapAt = 0
   function leap() {
     if (destroyed) return
+    const now = Date.now()
+    if (now - lastLeapAt < 3000) return
+    lastLeapAt = now
     root.setAttribute('data-en-leap', 'on')
     safe(() => win.setTimeout(() => safe(() => root.setAttribute('data-en-leap', 'off')), 900))
     if (!readWhale(win) || motionOff || mode === 'low') {
@@ -809,10 +822,10 @@ function createSurface(doc, win, container, ctx) {
         frames = 0
         const auto = safe(() => readChoice(win) === 'auto', true)
         if (auto) {
-          if (fps < 50) {
+          if (fps < 40) {
             slow += 1
             calm = 0
-          } else if (fps > 56) {
+          } else if (fps > 54) {
             calm += 1
             slow = 0
           }
@@ -919,6 +932,9 @@ function createSurface(doc, win, container, ctx) {
     simulate(rate, cost) {
       liveTarget = Math.max(0, Math.min(1, Number(rate) || 0))
       costTarget = Math.max(0, Math.min(15, Number(cost) || 0))
+      liveNow = liveTarget
+      costNow = costTarget
+      paintEnergy()
       kick()
     },
     resetSession() {
@@ -1076,6 +1092,7 @@ function attachPulse(doc, win, root, frame, sink) {
   let lastLen = -1
   let accChars = 0
   let wasRunning = false
+  let sawGrowth = false
   let lastGrow = 0
 
   function isRunning() {
@@ -1106,6 +1123,7 @@ function attachPulse(doc, win, root, frame, sink) {
     lastLen = len
     if (delta > 0) {
       accChars += delta
+      sawGrowth = true
       lastGrow = now
       const tokens = Math.round(accChars / 2)
       safe(() => sink.onActivity && sink.onActivity(tokens, true))
@@ -1118,7 +1136,10 @@ function attachPulse(doc, win, root, frame, sink) {
     }
     if (wasRunning && !running && now - lastGrow > 900) {
       wasRunning = false
-      safe(() => sink.onFinish && sink.onFinish())
+      if (sawGrowth) {
+        sawGrowth = false
+        safe(() => sink.onFinish && sink.onFinish())
+      }
     }
     if (running) wasRunning = true
   }
@@ -1288,6 +1309,11 @@ function createMachine(surface, win) {
   let burned = 0
   function pulse(tokens) {
     const n = typeof tokens === 'number' && tokens > 0 ? tokens : 0
+    // 首次拿到基线（例如挂载时投影迟到、带来历史 token）只记基线，不当成「正在回答」。
+    if (last === 0 && n > 0) {
+      last = n
+      return
+    }
     if (n <= last) return
     const now = Date.now()
     const gained = n - last
@@ -1913,7 +1939,7 @@ function readFish(win) {
 
 /** 效果注册表：面板、持久化、CSS 开关都从这里派生，后续加效果只加一行。 */
 const FX_DEFS = [
-  { key: 'intensity', group: '背景', label: '整体强度', hint: '所有光效的总亮度倍数；0 = 完全看不到，往上拉立刻变亮', kind: 'range', min: 0, max: 240, step: 10, def: 130, unit: '%' },
+  { key: 'intensity', group: '背景', label: '整体强度', hint: '所有光效的总亮度倍数；0 = 完全看不到，往上拉立刻变亮', kind: 'range', min: 0, max: 240, step: 10, def: 160, unit: '%' },
   { key: 'speed', group: '背景', label: '漂移速度', hint: '光团游走、光带旋转、光点上浮的共同速度', kind: 'range', min: 25, max: 400, step: 25, def: 175, unit: '%' },
   { key: 'lights', group: '背景', label: '四层漂移光', hint: '粉/蓝/紫/青四团主色光，动得最明显的就是它', kind: 'range', min: 0, max: 240, step: 10, def: 150, unit: '%' },
   { key: 'sheen', group: '背景', label: '旋转光带', hint: '横跨屏幕缓慢旋转的一条彩色光带', kind: 'range', min: 0, max: 240, step: 10, def: 120, unit: '%' },
