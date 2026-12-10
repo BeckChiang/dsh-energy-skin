@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.9.1'
+const SKIN_VERSION = '0.10.0'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -171,6 +171,17 @@ const CSS = [
   '.en-root[data-en-mode="low"] .en-fish--leap .en-whale{animation:en-blink .45s ease-out}',
   '.en-root[data-en-motion="off"] .en-layer,.en-root[data-en-motion="off"] .en-cross,.en-root[data-en-motion="off"] .en-sheen,.en-root[data-en-motion="off"] .en-float i,.en-root[data-en-motion="off"] .en-pointer{animation:none}',
   '.en-root[data-en-paused="on"] *{animation-play-state:paused !important}',
+  // 花费档：越多上浮粒子（14 颗里按档显示）。
+  '.en-root[data-en-burn="none"] .en-float i:nth-child(n+3){display:none}',
+  '.en-root[data-en-burn="low"] .en-float i:nth-child(n+6){display:none}',
+  '.en-root[data-en-burn="mid"] .en-float i:nth-child(n+10){display:none}',
+  // 鲸跃时整块画布放大一点，让「跃出」在视觉上成立。
+  '.en-root[data-en-leap="on"] .en-whale-canvas{transform:scale(1.18)}',
+  '.en-root[data-en-leap="on"] .en-fish{transform:scale(1.25)}',
+  // 浅色底：加色光几乎看不见，抬高层的不透明度补回来。
+  'body:not([data-ds-dark-theme]) .en-band{opacity:calc(.8 * var(--en-ui,1))}',
+  'body:not([data-ds-dark-theme]) .en-float i{opacity:.8;box-shadow:0 0 10px 1px currentColor}',
+  'body:not([data-ds-dark-theme]) .en-pointer{opacity:calc(.55 * var(--en-i,1) * var(--en-spot,1))}',
   'html[data-en-anim="off"] .en-root *:not(.en-whale),html[data-en-anim="off"] .en-aura::before{animation:none!important}',
   'html[data-en-anim="off"] .en-aura,html[data-en-anim="off"] .en-lens{display:none}',
 
@@ -268,6 +279,7 @@ function attachCanvasGlow(doc, win, root, canvas) {
   let h = 0
   let fx = null
   let dark = false
+  let energy = 0
   let colors = { a: '#ff5d7d', b: '#2f6df6', c: '#12c7d6', d: '#9b6cf6' }
   const TAU = Math.PI * 2
 
@@ -339,10 +351,11 @@ function attachCanvasGlow(doc, win, root, canvas) {
     const sheen = amt('sheen') / 100
     const cross = amt('cross') / 100
     ctx.clearRect(0, 0, w, h)
-    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over'
-    const drift = 0.12
+    // 浅色底用 multiply：加色光在浅底上几乎看不见，压暗反而更「有颜色」。
+    ctx.globalCompositeOperation = dark ? 'lighter' : 'multiply'
+    const drift = 0.12 * (1 + energy * 1.4)
     if (lights > 0) {
-      const a1 = 0.16 * intensity * lights * (dark ? 1 : 0.55)
+      const a1 = 0.16 * intensity * lights * (dark ? 1 : 1.15) * (1 + energy * 0.4)
       blob(w * (0.3 + drift * Math.sin(p / 20 * TAU)), h * (0.32 + drift * 0.7 * Math.cos(p / 26 * TAU)), w * 0.42, colors.a, a1)
       blob(w * (0.7 + drift * Math.sin(p / 25 * TAU + 2)), h * (0.54 + drift * 0.7 * Math.cos(p / 31 * TAU + 1)), w * 0.45, colors.b, a1)
     }
@@ -391,6 +404,11 @@ function attachCanvasGlow(doc, win, root, canvas) {
 
   return {
     wake,
+    setEnergy(v) {
+      const n = Number(v)
+      energy = Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0
+      wake()
+    },
     setFx(next) {
       fx = next
       readColors()
@@ -601,7 +619,7 @@ function createSurface(doc, win, container, ctx) {
 
   const floats = doc.createElement('div')
   floats.setAttribute('class', 'en-float')
-  for (let i = 0; i < 8; i += 1) floats.appendChild(doc.createElement('i'))
+  for (let i = 0; i < 14; i += 1) floats.appendChild(doc.createElement('i'))
   root.appendChild(floats)
 
   const pointer = doc.createElement('div')
@@ -871,8 +889,19 @@ function createSurface(doc, win, container, ctx) {
     root.setAttribute('data-en-session', running ? 'running' : 'idle')
   }
 
+  function setEnergy(v) {
+    if (glow) safe(() => glow.setEnergy(v))
+  }
+  function setBurn(v) {
+    const n = Math.max(0, Math.min(1, Number(v) || 0))
+    root.setAttribute('data-en-burn', n > 0.72 ? 'high' : n > 0.4 ? 'mid' : n > 0.12 ? 'low' : 'none')
+    root.style.setProperty('--en-burn', String(n))
+  }
+
   return {
     root,
+    setEnergy,
+    setBurn,
     setMode,
     setState,
     setTheme,
@@ -1202,6 +1231,33 @@ function attachComposerAura(doc, win) {
   }
 }
 
+/**
+ * 跃起的三个时机：按 Enter 发送、点发送按钮、点「新会话」。
+ * 回答结束由状态机另有一处（静默 1.1s）触发，三者互不重叠。
+ */
+function wireLeaps(doc, win, leap) {
+  if (!doc || typeof doc.addEventListener !== 'function') return () => {}
+  const editableOf = (el) => el && (el.tagName === 'TEXTAREA' || el.isContentEditable || el.getAttribute('role') === 'textbox')
+  const onKey = (event) => {
+    if (!event || event.key !== 'Enter' || event.shiftKey || event.isComposing) return
+    if (!editableOf(event.target)) return
+    safe(leap)
+  }
+  const onClick = (event) => {
+    const btn = event && event.target && event.target.closest ? event.target.closest('button') : null
+    if (!btn) return
+    const words = (btn.getAttribute('aria-label') || '') + ' ' + (btn.getAttribute('title') || '') + ' ' + (btn.textContent || '')
+    if (/发送|send/i.test(words)) safe(leap)
+    else if (/新会话|新对话|new chat/i.test(words)) safe(leap)
+  }
+  doc.addEventListener('keydown', onKey, true)
+  doc.addEventListener('click', onClick, true)
+  return () => {
+    doc.removeEventListener('keydown', onKey, true)
+    doc.removeEventListener('click', onClick, true)
+  }
+}
+
 /** 状态机：tokenUsage 增长 → responding；静默 1.1s → ready + 鲸跃；再 1.8s → idle。 */
 function createMachine(surface, win) {
   let last = 0
@@ -1215,14 +1271,26 @@ function createMachine(surface, win) {
     settle = 0
   }
 
+  let lastAt = 0
+  let burned = 0
   function pulse(tokens) {
     const n = typeof tokens === 'number' && tokens > 0 ? tokens : 0
     if (n <= last) return
+    const now = Date.now()
+    const gained = n - last
+    const dt = lastAt ? Math.max(120, now - lastAt) : 1200
+    // 会话产出速度 → 背景光团的呼吸速度（每秒 token 数，60 封顶）。
+    safe(() => surface.setEnergy(Math.min(1, (gained / dt) * 1000 / 60)))
+    // 累计花费 → 上浮粒子密度（相对量：4000 token 视为满档，不做真实计费）。
+    burned += gained
+    safe(() => surface.setBurn(Math.min(1, burned / 4000)))
+    lastAt = now
     last = n
     surface.setState('responding')
     clearTimers()
     quiet = win.setTimeout(() => {
       quiet = 0
+      safe(() => surface.setEnergy(0.05))
       surface.setState('ready')
       surface.leap()
       settle = win.setTimeout(() => {
@@ -1749,8 +1817,8 @@ function readWhale(win) {
 function readFish(win) {
   return safe(() => {
     const raw = Number(win.localStorage.getItem(FISH_KEY))
-    return Number.isFinite(raw) && raw >= 0.5 && raw <= 2 ? raw : 0.9
-  }, 0.9)
+    return Number.isFinite(raw) && raw >= 0.5 && raw <= 2 ? raw : 1.3
+  }, 1.3)
 }
 
 /** 效果注册表：面板、持久化、CSS 开关都从这里派生，后续加效果只加一行。 */
@@ -1945,6 +2013,7 @@ function createAdapter(doc, win) {
       })
       safe(() => aura.setEnabled((Number(readFx(win).composer) || 0) > 0))
       safe(() => lens.setEnabled((Number(readFx(win).lens) || 0) > 0))
+      const unwireLeaps = wireLeaps(doc, win, () => safe(() => surface.leap()))
       // 空态进入时跃一次：皮肤刚挂上时给一个「系统在呼吸」的信号。
       safe(() => {
         win.setTimeout(() => {
@@ -1963,6 +2032,7 @@ function createAdapter(doc, win) {
           safe(() => surface.setSession(running))
         },
         destroy() {
+          safe(() => unwireLeaps())
           if (machine) machine.stop()
           machine = null
           if (panel) {
