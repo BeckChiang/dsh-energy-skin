@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.11.4'
+const SKIN_VERSION = '0.11.5'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -85,25 +85,34 @@ const CSS = [
   '.en-frame::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;',
   'background:linear-gradient(120deg,color-mix(in srgb,var(--en-a) 55%,transparent),color-mix(in srgb,var(--en-b) 35%,transparent) 45%,color-mix(in srgb,var(--en-c) 60%,transparent));',
   '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}',
-  // 上浮光点：14 颗，位置写死在 CSS，均匀铺满，不再挤在左边缘。
-  '.en-float{position:absolute;inset:0}',
-  '.en-float i{position:absolute;bottom:-10px;width:4px;height:4px;border-radius:50%;background:currentColor;color:var(--en-c);opacity:0;',
-  'box-shadow:0 0 10px 1px currentColor;animation:en-rise var(--en-dur-rise,9s) linear infinite}',
-  '.en-float i:nth-child(1){left:4%;animation-delay:0s;color:var(--en-c)}',
-  '.en-float i:nth-child(2){left:11%;animation-delay:2.1s;color:var(--en-a)}',
-  '.en-float i:nth-child(3){left:18%;animation-delay:5.6s;color:var(--en-b)}',
-  '.en-float i:nth-child(4){left:25%;animation-delay:1.2s;width:3px;height:3px;color:var(--en-d)}',
-  '.en-float i:nth-child(5){left:32%;animation-delay:7.4s;color:var(--en-c)}',
-  '.en-float i:nth-child(6){left:39%;animation-delay:3.3s;width:5px;height:5px;color:var(--en-a)}',
-  '.en-float i:nth-child(7){left:46%;animation-delay:6.1s;color:var(--en-b)}',
-  '.en-float i:nth-child(8){left:53%;animation-delay:0.8s;width:3px;height:3px;color:var(--en-d)}',
-  '.en-float i:nth-child(9){left:60%;animation-delay:4.4s;color:var(--en-c)}',
-  '.en-float i:nth-child(10){left:67%;animation-delay:7.9s;width:5px;height:5px;color:var(--en-a)}',
-  '.en-float i:nth-child(11){left:74%;animation-delay:2.7s;color:var(--en-b)}',
-  '.en-float i:nth-child(12){left:81%;animation-delay:5.1s;width:3px;height:3px;color:var(--en-d)}',
-  '.en-float i:nth-child(13){left:88%;animation-delay:1.6s;color:var(--en-c)}',
-  '.en-float i:nth-child(14){left:95%;animation-delay:6.7s;width:5px;height:5px;color:var(--en-a)}',
-
+  // 上浮光点：只铺在左侧栏那一条竖带上，从底部不断往上冒；跟着花费变密变快。
+  '.en-float{position:absolute;left:var(--en-side-x,0px);top:0;bottom:0;width:var(--en-side-w,200px);overflow:hidden}',
+  '.en-float i{position:absolute;bottom:-14px;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:0;',
+  'box-shadow:0 0 10px 1px currentColor;animation:en-rise calc(var(--en-dur-rise,9s) / var(--en-burn-density,1)) linear infinite}',
+  '.en-float i:nth-child(1){left:3%;animation-delay:0.0s;width:5px;height:5px;color:var(--en-c)}',
+  '.en-float i:nth-child(2){left:7%;animation-delay:1.4s;width:5px;height:5px;color:var(--en-a)}',
+  '.en-float i:nth-child(3){left:11%;animation-delay:2.7s;width:3px;height:3px;color:var(--en-b)}',
+  '.en-float i:nth-child(4){left:15%;animation-delay:4.1s;width:6px;height:6px;color:var(--en-d)}',
+  '.en-float i:nth-child(5){left:19%;animation-delay:5.5s;width:5px;height:5px;color:var(--en-c)}',
+  '.en-float i:nth-child(6){left:23%;animation-delay:6.9s;width:5px;height:5px;color:var(--en-a)}',
+  '.en-float i:nth-child(7){left:27%;animation-delay:0.0s;width:5px;height:5px;color:var(--en-b)}',
+  '.en-float i:nth-child(8){left:31%;animation-delay:1.4s;width:3px;height:3px;color:var(--en-d)}',
+  '.en-float i:nth-child(9){left:35%;animation-delay:2.8s;width:5px;height:5px;color:var(--en-c)}',
+  '.en-float i:nth-child(10){left:39%;animation-delay:4.1s;width:5px;height:5px;color:var(--en-a)}',
+  '.en-float i:nth-child(11){left:43%;animation-delay:5.5s;width:6px;height:6px;color:var(--en-b)}',
+  '.en-float i:nth-child(12){left:47%;animation-delay:6.9s;width:5px;height:5px;color:var(--en-d)}',
+  '.en-float i:nth-child(13){left:52%;animation-delay:0.0s;width:3px;height:3px;color:var(--en-c)}',
+  '.en-float i:nth-child(14){left:56%;animation-delay:1.4s;width:5px;height:5px;color:var(--en-a)}',
+  '.en-float i:nth-child(15){left:60%;animation-delay:2.8s;width:5px;height:5px;color:var(--en-b)}',
+  '.en-float i:nth-child(16){left:64%;animation-delay:4.2s;width:5px;height:5px;color:var(--en-d)}',
+  '.en-float i:nth-child(17){left:68%;animation-delay:5.5s;width:5px;height:5px;color:var(--en-c)}',
+  '.en-float i:nth-child(18){left:72%;animation-delay:6.9s;width:3px;height:3px;color:var(--en-a)}',
+  '.en-float i:nth-child(19){left:76%;animation-delay:0.1s;width:5px;height:5px;color:var(--en-b)}',
+  '.en-float i:nth-child(20){left:80%;animation-delay:1.4s;width:5px;height:5px;color:var(--en-d)}',
+  '.en-float i:nth-child(21){left:84%;animation-delay:2.8s;width:5px;height:5px;color:var(--en-c)}',
+  '.en-float i:nth-child(22){left:88%;animation-delay:4.2s;width:5px;height:5px;color:var(--en-a)}',
+  '.en-float i:nth-child(23){left:92%;animation-delay:5.5s;width:3px;height:3px;color:var(--en-b)}',
+  '.en-float i:nth-child(24){left:97%;animation-delay:6.9s;width:5px;height:5px;color:var(--en-d)}',
   '.en-fish{position:absolute;left:50%;bottom:7%;width:0;height:0;display:none;color:var(--en-fish)}',
   '.en-whale-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--en-fish)}',
   '.en-root[data-whale="fallback"] .en-fish{display:block}',
@@ -602,7 +611,7 @@ function createSurface(doc, win, container, ctx) {
 
   const floats = doc.createElement('div')
   floats.setAttribute('class', 'en-float')
-  for (let i = 0; i < 14; i += 1) floats.appendChild(doc.createElement('i'))
+  for (let i = 0; i < 24; i += 1) floats.appendChild(doc.createElement('i'))
   root.appendChild(floats)
 
   const fish = doc.createElement('div')
@@ -869,7 +878,7 @@ function createSurface(doc, win, container, ctx) {
     const th = n > 0.72 ? 'high' : n > 0.4 ? 'mid' : n > 0.12 ? 'low' : 'none'
     if (root.getAttribute('data-en-burn') !== th) root.setAttribute('data-en-burn', th)
     root.style.setProperty('--en-burn', n.toFixed(2))
-    root.style.setProperty('--en-burn-density', String(1 + n * 0.8))
+    root.style.setProperty('--en-burn-density', String(1 + n * 2.4))
     safe(() => {
       win.__energySkinLive = { energy: Number(win.__energySkinLive && win.__energySkinLive.energy) || 0, burn: n }
     })

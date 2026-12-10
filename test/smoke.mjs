@@ -271,7 +271,7 @@ async function scenarioStandalone() {
   check('鱼 + 鲸鱼画布 + 水花', Boolean(fishNode) && Boolean(canvasNode) && Boolean(splashNode),
     root ? kids(root).map((n) => n.getAttribute('class')).join('|') : 'no root')
   const floats = byClass(root, 'en-float')[0]
-  check('上浮光点 14 个', Boolean(floats) && kids(floats).length === 14, floats ? String(kids(floats).length) : 'none')
+  check('上浮光点 24 个', Boolean(floats) && kids(floats).length === 24, floats ? String(kids(floats).length) : 'none')
   check('档位属性已写', root && ['full', 'balanced', 'low'].includes(root.getAttribute('data-en-mode')))
   check('样式表已注入', Boolean(win.document.getElementById('dsh-energy-skin-css')))
 }
