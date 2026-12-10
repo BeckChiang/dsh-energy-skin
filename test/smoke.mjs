@@ -301,9 +301,9 @@ async function scenarioHost() {
   const root = stage.children[0]
   check('mount 铺出根节点', Boolean(root) && root.getAttribute('class') === 'en-root')
   check('mode=full 已生效', root.getAttribute('data-en-mode') === 'full')
-  check('默认效果全开（光晕范围开）', ['lights', 'sheen', 'dots', 'floats', 'cross', 'hover', 'composer', 'spot']
+  check('默认效果全开（鼠标类已移除）', ['lights', 'sheen', 'floats', 'cross', 'ui']
     .every((k) => root.getAttribute('data-fx-' + k) === 'on'),
-    ['lights', 'cross', 'composer'].map((k) => k + '=' + root.getAttribute('data-fx-' + k)).join(','))
+    ['lights', 'cross', 'ui'].map((k) => k + '=' + root.getAttribute('data-fx-' + k)).join(','))
 
   check('setMode(low) 生效', (handle.setMode('low'), root.getAttribute('data-en-mode') === 'low'))
   handle.setMode('full')

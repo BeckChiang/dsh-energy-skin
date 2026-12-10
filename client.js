@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.10.0'
+const SKIN_VERSION = '0.11.0'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -127,28 +127,6 @@ const CSS = [
   '.en-root[data-en="thinking"] .en-layer.b{animation-duration:calc(var(--en-dur-b,25s) * .38)}',
   '.en-root[data-en="responding"] .en-cross{opacity:calc(1 * var(--en-i,1) * var(--en-cross,1))}',
   '.en-root[data-en="ready"] .en-cross{background:radial-gradient(34% 30% at 52% 46%,var(--en-a) 0%,var(--en-c) 46%,transparent 78%)}',
-  '.en-root[data-en-region="side"] .en-pointer{opacity:calc(.45 * var(--en-spot,1) * var(--en-dots,1))}',
-
-  // 鼠标光斑 + 透镜（透镜只在小圆上做 backdrop-filter，代价可控）。
-  '.en-pointer{position:absolute;left:0;top:0;width:560px;height:560px;opacity:calc(.9 * var(--en-spot,1) * var(--en-dots,1) * var(--en-i,1));will-change:auto;',
-  'translate:calc(var(--en-px,50%) - 380px) calc(var(--en-py,60%) - 380px);will-change:translate;',
-  'background:radial-gradient(closest-side,color-mix(in srgb,var(--en-c) 26%,transparent) 0%,transparent 74%)}',
-  '.en-lens{position:fixed;left:var(--en-px,50%);top:var(--en-py,60%);width:var(--en-lens,0px);height:var(--en-lens,0px);margin:calc(var(--en-lens,0px) / -2) 0 0 calc(var(--en-lens,0px) / -2);',
-  'border-radius:50%;pointer-events:none;z-index:4;opacity:calc(var(--en-lens-a,0) * var(--en-i,1));',
-  'background:radial-gradient(closest-side,color-mix(in srgb,var(--en-c) 22%,transparent) 0%,transparent 78%);',
-  'box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 0 0 1px rgba(255,255,255,.08),0 8px 40px -12px color-mix(in srgb,var(--en-c) 50%,transparent);',
-  'transition:width .25s ease,height .25s ease,opacity .25s ease}',
-
-  // 输入框光晕：fixed 环形，盖在内容之上但 pointer-events:none，看得见也点得动。
-  '.en-aura{position:fixed;pointer-events:none;z-index:3;border-radius:26px;',
-  'box-shadow:0 0 26px 8px color-mix(in srgb,var(--en-b) 42%,transparent),0 0 88px 26px color-mix(in srgb,var(--en-c) 34%,transparent),inset 0 0 18px 2px color-mix(in srgb,var(--en-b) 22%,transparent);',
-  'opacity:calc(.8 * var(--en-composer,0));transition:opacity .3s ease}',
-  '.en-aura::before{content:"";position:absolute;left:6%;right:6%;top:-1px;height:2px;border-radius:2px;',
-  'background:linear-gradient(90deg,transparent,var(--en-a),var(--en-c),var(--en-b),transparent);opacity:.9}',
-  'html[data-en-composer="off"] .en-aura{display:none}',
-  'html[data-en-aura="focus"] .en-aura{opacity:calc(1 * var(--en-composer,1))}',
-  'html[data-en-composer="on"] textarea:focus,html[data-en-composer="on"] [contenteditable="true"]:focus{',
-  'outline:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--en-b) 60%,transparent),0 0 24px -2px color-mix(in srgb,var(--en-b) 50%,transparent)}',
 
   // 鼠标经过侧栏/列表时的 Google 式状态层（8% hover / 12% selected 的口径，圆角胶囊）。
   'html[data-en-ui="on"] :where(aside,nav,[role="navigation"],[class*="sidebar"]) :is(a,button,[role="option"],[role="menuitem"],[role="tab"],[class*="item"],li):hover{',
@@ -163,13 +141,9 @@ const CSS = [
   '.en-root[data-en-mode="balanced"] .en-float i{animation-duration:calc(var(--en-dur-rise,9s) * 1.7)}',
   '.en-root[data-en-mode="balanced"] .en-float i:nth-child(n+7){display:none}',
   '.en-root[data-en-mode="balanced"] .en-cross{animation:none}',
-  '.en-root[data-en-mode="balanced"] .en-lens{backdrop-filter:none;-webkit-backdrop-filter:none}',
   '.en-root[data-en-mode="low"] .en-layer,.en-root[data-en-mode="low"] .en-cross{animation:none;opacity:calc(.5 * var(--en-i,1) * var(--en-lights,1))}',
-  '.en-root[data-en-mode="low"] .en-sheen,.en-root[data-en-mode="low"] .en-float,.en-root[data-en-mode="low"] .en-pointer{display:none}',
-  '.en-root[data-en-mode="low"] .en-lens{display:none}',
   '.en-root[data-en-mode="low"] .en-whale{opacity:.6}',
   '.en-root[data-en-mode="low"] .en-fish--leap .en-whale{animation:en-blink .45s ease-out}',
-  '.en-root[data-en-motion="off"] .en-layer,.en-root[data-en-motion="off"] .en-cross,.en-root[data-en-motion="off"] .en-sheen,.en-root[data-en-motion="off"] .en-float i,.en-root[data-en-motion="off"] .en-pointer{animation:none}',
   '.en-root[data-en-paused="on"] *{animation-play-state:paused !important}',
   // 花费档：越多上浮粒子（14 颗里按档显示）。
   '.en-root[data-en-burn="none"] .en-float i:nth-child(n+3){display:none}',
@@ -181,15 +155,11 @@ const CSS = [
   // 浅色底：加色光几乎看不见，抬高层的不透明度补回来。
   'body:not([data-ds-dark-theme]) .en-band{opacity:calc(.8 * var(--en-ui,1))}',
   'body:not([data-ds-dark-theme]) .en-float i{opacity:.8;box-shadow:0 0 10px 1px currentColor}',
-  'body:not([data-ds-dark-theme]) .en-pointer{opacity:calc(.55 * var(--en-i,1) * var(--en-spot,1))}',
-  'html[data-en-anim="off"] .en-root *:not(.en-whale),html[data-en-anim="off"] .en-aura::before{animation:none!important}',
-  'html[data-en-anim="off"] .en-aura,html[data-en-anim="off"] .en-lens{display:none}',
 
   '.en-root[data-fx-lights="off"] .en-layer{display:none}',
   '.en-root[data-fx-sheen="off"] .en-sheen{display:none}',
   '.en-root[data-fx-floats="off"] .en-float{display:none}',
   '.en-root[data-fx-cross="off"] .en-cross{display:none}',
-  '.en-root[data-fx-spot="off"] .en-pointer{display:none}',
 
   '@keyframes en-drift-a{0%,100%{transform:translate3d(-7%,3%,0) scale(1)}50%{transform:translate3d(9%,-7%,0) scale(1.16)}}',
   '@keyframes en-drift-b{0%,100%{transform:translate3d(8%,-5%,0) scale(1.12)}50%{transform:translate3d(-9%,7%,0) scale(.94)}}',
@@ -355,7 +325,7 @@ function attachCanvasGlow(doc, win, root, canvas) {
     ctx.globalCompositeOperation = dark ? 'lighter' : 'multiply'
     const drift = 0.12 * (1 + energy * 1.4)
     if (lights > 0) {
-      const a1 = 0.16 * intensity * lights * (dark ? 1 : 1.15) * (1 + energy * 0.4)
+      const a1 = 0.19 * intensity * lights * (dark ? 1.2 : 1.5) * (1 + energy * 0.5)
       blob(w * (0.3 + drift * Math.sin(p / 20 * TAU)), h * (0.32 + drift * 0.7 * Math.cos(p / 26 * TAU)), w * 0.42, colors.a, a1)
       blob(w * (0.7 + drift * Math.sin(p / 25 * TAU + 2)), h * (0.54 + drift * 0.7 * Math.cos(p / 31 * TAU + 1)), w * 0.45, colors.b, a1)
     }
@@ -622,10 +592,6 @@ function createSurface(doc, win, container, ctx) {
   for (let i = 0; i < 14; i += 1) floats.appendChild(doc.createElement('i'))
   root.appendChild(floats)
 
-  const pointer = doc.createElement('div')
-  pointer.setAttribute('class', 'en-pointer')
-  root.appendChild(pointer)
-
   const fish = doc.createElement('div')
   fish.setAttribute('class', 'en-fish')
   const whale = doc.createElement('div')
@@ -677,14 +643,9 @@ function createSurface(doc, win, container, ctx) {
     }
     const style = safe(() => root.style, null)
     if (!style || !style.setProperty) return
-    if (style.setProperty) {
-      style.setProperty('--en-lens', String(Number(fx.lensSize) || 220) + 'px')
-      style.setProperty('--en-lens-a', String(Math.min(0.55, amt('lens') / 100)))
-    }
     const animOff = Boolean(motionOff) || Boolean(safe(() => doc.hidden, false)) || mode === 'low'
     safe(() => root.setAttribute('data-en-anim', animOff ? 'off' : 'on'))
     safe(() => root.setAttribute('data-en-ui', amt('ui') > 0 ? 'on' : 'off'))
-    safe(() => root.setAttribute('data-en-composer', amt('composer') > 0 ? 'on' : 'off'))
     const speed = Math.max(0.25, (Number(fx.speed) || 100) / 100)
     style.setProperty('--en-i', String(Math.max(0.3, (Number(fx.intensity) || 100) / 100)))
     style.setProperty('--en-dur-a', (24 / speed).toFixed(2) + 's')
@@ -696,47 +657,15 @@ function createSurface(doc, win, container, ctx) {
     style.setProperty('--en-dur-rise', (9 / Math.sqrt(speed)).toFixed(2) + 's')
     style.setProperty('--en-lights', String(amt('lights') / 100))
     style.setProperty('--en-sheen', String(amt('sheen') / 100))
-    style.setProperty('--en-dots', String(amt('dots') / 100))
     style.setProperty('--en-floats', String(amt('floats') / 100))
     style.setProperty('--en-cross', String(amt('cross') / 100))
-    style.setProperty('--en-spot', String(amt('spot') / 100))
-    style.setProperty('--en-hover', String(amt('hover') / 100))
-    style.setProperty('--en-composer', String(amt('composer') / 100))
-    style.setProperty('--en-depth', String((Number(fx.hoverDepth) || 0) / 34))
-    style.setProperty('--en-aura-size', String((Number(fx.composerSize) || 100) / 100))
     style.setProperty('--en-ui', String(amt('ui') / 100))
     if (glow) safe(() => glow.setFx(fx))
   }
   applyFx()
 
-  let moveRaf = 0
-  let pendingPointer = null
-  function flushMove() {
-    moveRaf = 0
-    const point = pendingPointer
-    pendingPointer = null
-    if (!point) return
-    const { x, y, w, h } = point
-    root.style.setProperty('--en-mx', ((x / w) * 2 - 1).toFixed(3))
-    root.style.setProperty('--en-my', ((y / h) * 2 - 1).toFixed(3))
-    root.style.setProperty('--en-px', x.toFixed(0) + 'px')
-    root.style.setProperty('--en-py', y.toFixed(0) + 'px')
-    const region = x < 300 ? 'side' : 'main'
-    if (root.getAttribute('data-en-region') !== region) root.setAttribute('data-en-region', region)
-  }
-  function onMove(event) {
-    if (!fx || ((Number(fx.hover) || 0) <= 0 && (Number(fx.spot) || 0) <= 0 && (Number(fx.lens) || 0) <= 0)) return
-    pendingPointer = {
-      x: Number(event && event.clientX) || 0,
-      y: Number(event && event.clientY) || 0,
-      w: Math.max(1, safe(() => win.innerWidth, 1) || 1),
-      h: Math.max(1, safe(() => win.innerHeight, 1) || 1),
-    }
-    if (moveRaf) return
-    // 每个动画帧最多写一次样式：pointermove 一秒能来上百次，逐次写变量等于逐次重算整层样式。
-    moveRaf = safe(() => win.requestAnimationFrame(flushMove), 0)
-  }
-  safe(() => win.addEventListener('pointermove', onMove, { passive: true }))
+  /* 鼠标效果已删除：不再监听 pointermove。 */
+  /* 鼠标效果已删除：不监听 pointermove，也不写 --en-mx/--en-py。 */
   // 停下来就停工：窗口隐藏 / 失焦 / 鼠标键盘 4 秒没动 → 暂停全部动画。
   // 静止时核显一直 60% 就是这些常驻动画在逐帧合成，暂停后应落到接近 0。
   let idleTimer = 0
@@ -898,8 +827,26 @@ function createSurface(doc, win, container, ctx) {
     root.style.setProperty('--en-burn', String(n))
   }
 
+  /** 预览动效：临时放大强度 + 连跃三次，让用户一眼看到「动起来」是什么样。 */
+  function preview() {
+    if (destroyed) return
+    root.setAttribute('data-en-preview', 'on')
+    const boost = Math.max(1.5, (Number(fx.intensity) || 100) / 100)
+    safe(() => root.style.setProperty('--en-i', String(Math.min(2.4, boost))))
+    leap()
+    safe(() => win.setTimeout(() => leap(), 1300))
+    safe(() => win.setTimeout(() => leap(), 2600))
+    safe(() =>
+      win.setTimeout(() => {
+        root.setAttribute('data-en-preview', 'off')
+        applyFx()
+      }, 5200),
+    )
+  }
+
   return {
     root,
+    preview,
     setEnergy,
     setBurn,
     setMode,
@@ -918,7 +865,6 @@ function createSurface(doc, win, container, ctx) {
       safe(() => governor.destroy())
       safe(() => glow && glow.destroy())
       safe(() => regions.dispose())
-      safe(() => win.removeEventListener('pointermove', onMove))
       safe(() => win.removeEventListener('pointermove', wake))
       safe(() => win.removeEventListener('keydown', wake))
       safe(() => win.removeEventListener('wheel', wake))
@@ -1555,6 +1501,37 @@ function createPanel(doc, win, api) {
   hueNote.textContent = '色相摆动已并入「旋转光带」：逐帧滤镜会把核显喂满，改成静态色相 + 旋转位移，观感接近但几乎不耗 GPU。'
   panel.appendChild(hueNote)
 
+  const fxThemeRow = doc.createElement('div')
+  fxThemeRow.className = 'en-p-row'
+  const fxThemeLabel = doc.createElement('span')
+  fxThemeLabel.className = 'en-p-lab'
+  fxThemeLabel.textContent = '参数主题'
+  const fxThemeWrap = doc.createElement('span')
+  fxThemeWrap.className = 'en-p-chips'
+  const fxThemeBtns = {}
+  for (const [value, label] of [['dark', '深色'], ['light', '浅色']]) {
+    const btn = doc.createElement('button')
+    btn.type = 'button'
+    btn.className = 'en-p-chip'
+    btn.textContent = label
+    btn.addEventListener('click', () => api.setFxTheme && api.setFxTheme(value))
+    fxThemeWrap.appendChild(btn)
+    fxThemeBtns[value] = btn
+  }
+  fxThemeRow.appendChild(fxThemeLabel)
+  fxThemeRow.appendChild(fxThemeWrap)
+  panel.appendChild(fxThemeRow)
+
+  const previewRow = doc.createElement('div')
+  previewRow.className = 'en-p-actions'
+  const previewButton = doc.createElement('button')
+  previewButton.type = 'button'
+  previewButton.className = 'en-p-act'
+  previewButton.textContent = '预览动效（连跃三次）'
+  previewButton.addEventListener('click', () => api.preview && api.preview())
+  previewRow.appendChild(previewButton)
+  panel.appendChild(previewRow)
+
   const fxReset = doc.createElement('button')
   fxReset.type = 'button'
   fxReset.className = 'en-p-act'
@@ -1711,6 +1688,8 @@ function createPanel(doc, win, api) {
       const fish = api.getFish ? api.getFish() : 1
       fishInput.value = String(Math.round(fish * 100))
       fishVal.textContent = fish.toFixed(1) + 'x'
+      const fxThemeNow = api.getFxTheme ? api.getFxTheme() : 'dark'
+      for (const key of Object.keys(fxThemeBtns)) fxThemeBtns[key].classList.toggle('on', key === fxThemeNow)
       const fx = api.getFx ? api.getFx() : {}
       for (const c of fxControls) {
         const v = Number(fx[c.def.key]) || 0
@@ -1823,21 +1802,13 @@ function readFish(win) {
 
 /** 效果注册表：面板、持久化、CSS 开关都从这里派生，后续加效果只加一行。 */
 const FX_DEFS = [
-  { key: 'intensity', group: '背景', label: '整体强度', hint: '所有光效的总亮度倍数', kind: 'range', min: 30, max: 220, step: 10, def: 120, unit: '%' },
-  { key: 'speed', group: '背景', label: '漂移速度', hint: '光团游走一轮的快慢', kind: 'range', min: 25, max: 400, step: 25, def: 150, unit: '%' },
-  { key: 'lights', group: '背景', label: '四层漂移光', hint: '粉/蓝/紫/青四团主色光', kind: 'range', min: 0, max: 200, step: 10, def: 120, unit: '%' },
-  { key: 'sheen', group: '背景', label: '旋转光带', hint: '横跨屏幕的缓慢旋转色带', kind: 'range', min: 0, max: 200, step: 10, def: 90, unit: '%' },
-  { key: 'cross', group: '光效', label: '交叠高光', hint: '两团光交汇处混出的第三种颜色', kind: 'range', min: 0, max: 200, step: 10, def: 88, unit: '%' },
-  { key: 'floats', group: '光效', label: '上浮光点', hint: '从底部上浮的小光点', kind: 'range', min: 0, max: 200, step: 10, def: 68, unit: '%' },
-  { key: 'dots', group: '交互', label: '指针光晕', hint: '跟随鼠标的一团柔光，划过侧栏时自动减弱', kind: 'range', min: 0, max: 200, step: 10, def: 90, unit: '%' },
-  { key: 'spot', group: '交互', label: '光晕范围', hint: '光晕直径为 760px，这里缩放它的存在感', kind: 'range', min: 0, max: 200, step: 10, def: 100, unit: '%' },
-  { key: 'hover', group: '交互', label: '鼠标联动', hint: '光团随指针反向偏移的强度', kind: 'range', min: 0, max: 200, step: 10, def: 60, unit: '%' },
-  { key: 'hoverDepth', group: '交互', label: '联动距离', hint: '联动时最大位移像素', kind: 'range', min: 0, max: 120, step: 6, def: 34, unit: 'px' },
-  { key: 'lens', group: '交互', label: '透镜强度', hint: '0 = 关闭；开启后是唯一开销明显的一项', kind: 'range', min: 0, max: 100, step: 10, def: 0, unit: '%' },
-  { key: 'lensSize', group: '交互', label: '透镜直径', hint: '透镜圆的直径', kind: 'range', min: 120, max: 340, step: 20, def: 220, unit: 'px' },
-  { key: 'composer', group: '状态', label: '输入框光晕', hint: '输入框一圈的渐变描边和外发光', kind: 'range', min: 0, max: 200, step: 10, def: 80, unit: '%' },
-  { key: 'composerSize', group: '状态', label: '光晕大小', hint: '相对输入框外扩的比例', kind: 'range', min: 80, max: 220, step: 10, def: 120, unit: '%' },
-  { key: 'ui', group: '状态', label: '侧栏状态层', hint: '侧栏 hover 8% / 选中 12% 的胶囊底色', kind: 'range', min: 0, max: 200, step: 10, def: 72, unit: '%' },
+  { key: 'intensity', group: '背景', label: '整体强度', hint: '所有光效的总亮度倍数；往上拉立刻变亮', kind: 'range', min: 30, max: 240, step: 10, def: 150, unit: '%' },
+  { key: 'speed', group: '背景', label: '漂移速度', hint: '光团游走、光带旋转、光点上浮的共同速度', kind: 'range', min: 25, max: 400, step: 25, def: 175, unit: '%' },
+  { key: 'lights', group: '背景', label: '四层漂移光', hint: '粉/蓝/紫/青四团主色光，动得最明显的就是它', kind: 'range', min: 0, max: 240, step: 10, def: 150, unit: '%' },
+  { key: 'sheen', group: '背景', label: '旋转光带', hint: '横跨屏幕缓慢旋转的一条彩色光带', kind: 'range', min: 0, max: 240, step: 10, def: 120, unit: '%' },
+  { key: 'cross', group: '光效', label: '交叠高光', hint: '两团光交汇处混出的第三种颜色（1+1=3）', kind: 'range', min: 0, max: 240, step: 10, def: 130, unit: '%' },
+  { key: 'floats', group: '光效', label: '上浮光点', hint: '从底部升起的小光点，会话越活跃越密', kind: 'range', min: 0, max: 240, step: 10, def: 120, unit: '%' },
+  { key: 'ui', group: '状态', label: '侧栏状态层', hint: '侧栏 hover 8% / 选中 12% 的胶囊底色', kind: 'range', min: 0, max: 200, step: 10, def: 100, unit: '%' },
 ]
 const THEME_KEY = 'dsh.energy.theme'
 
@@ -1853,28 +1824,67 @@ function writeTheme(win, value) {
 }
 
 const FX_KEY = 'dsh.energy.fx'
+const FX2_KEY = 'dsh.energy.fx2'
 
+/** 深色是基准；浅色默认更强一档（浅底上同样的光会被「冲淡」）。 */
 function fxDefaults() {
   const out = {}
   for (const def of FX_DEFS) out[def.key] = def.def
   return out
 }
-
-function readFx(win) {
+function fxDefaultsLight() {
   const out = fxDefaults()
-  return safe(() => {
-    const raw = JSON.parse(win.localStorage.getItem(FX_KEY) || '{}')
-    for (const def of FX_DEFS) {
-      const v = raw == null ? null : raw[def.key]
-      if (def.kind === 'toggle' && (v === 0 || v === 1 || v === true || v === false)) out[def.key] = v ? 1 : 0
-      if (def.kind === 'range' && typeof v === 'number' && Number.isFinite(v)) out[def.key] = Math.min(def.max, Math.max(def.min, v))
-    }
-    return out
-  }, out)
+  out.intensity = 180
+  out.lights = 190
+  out.sheen = 160
+  out.cross = 170
+  out.floats = 150
+  return out
 }
-
+function fxDefaultsFor(theme) {
+  return theme === 'light' ? fxDefaultsLight() : fxDefaults()
+}
+function resolvedTheme(win) {
+  return safe(() => {
+    const el = win.document && win.document.body
+    return el && el.hasAttribute && el.hasAttribute('data-ds-dark-theme') ? 'dark' : 'light'
+  }, 'dark')
+}
+function normalizeFx(raw, theme) {
+  const out = fxDefaultsFor(theme)
+  for (const def of FX_DEFS) {
+    const v = raw == null ? null : raw[def.key]
+    if (def.kind === 'range' && typeof v === 'number' && Number.isFinite(v)) {
+      out[def.key] = Math.min(def.max, Math.max(def.min, v))
+    }
+  }
+  return out
+}
+function readFxStore(win) {
+  const fallback = { dark: fxDefaults(), light: fxDefaultsLight() }
+  return safe(() => {
+    const raw = JSON.parse(win.localStorage.getItem(FX2_KEY) || 'null')
+    if (raw && typeof raw === 'object') {
+      return { dark: normalizeFx(raw.dark, 'dark'), light: normalizeFx(raw.light, 'light') }
+    }
+    // 旧版只有一套扁平设置：迁移到两套，保留用户已调过的值。
+    const flat = JSON.parse(win.localStorage.getItem(FX_KEY) || 'null')
+    if (flat && typeof flat === 'object') {
+      return { dark: normalizeFx(flat, 'dark'), light: normalizeFx(flat, 'light') }
+    }
+    return fallback
+  }, fallback)
+}
+function writeFxStore(win, store) {
+  safe(() => win.localStorage.setItem(FX2_KEY, JSON.stringify(store)))
+}
+function readFx(win) {
+  return readFxStore(win)[resolvedTheme(win)]
+}
 function writeFx(win, fx) {
-  safe(() => win.localStorage.setItem(FX_KEY, JSON.stringify(fx)))
+  const store = readFxStore(win)
+  store[resolvedTheme(win)] = normalizeFx(fx, resolvedTheme(win))
+  writeFxStore(win, store)
 }
 
 function readTint(win) {
@@ -1894,6 +1904,7 @@ function dropSurface(doc) {
 function createAdapter(doc, win) {
   let machine = null
   let currentMode = 'auto'
+  let fxEdit = 'dark'
   let panel = null
   let mounted = null
   return {
@@ -1904,11 +1915,6 @@ function createAdapter(doc, win) {
     capabilities: { powerModes: ['full', 'balanced', 'low'], elevated: true },
     mount(stage, ctx) {
       const surface = createSurface(doc, win, stage, ctx || {})
-      const aura = attachComposerAura(doc, win)
-      const lens = attachLens(doc, win)
-      safe(() => aura.ensure())
-      safe(() => lens.setEnabled((Number(readFx(win).lens) || 0) > 0))
-      safe(() => lens.ensure())
       machine = createMachine(surface, win)
       currentMode = readChoice(win)
       ensureSurface(doc, readTint(win))
@@ -1925,29 +1931,34 @@ function createAdapter(doc, win) {
         getTint: () => readTint(win),
         getWhale: () => readWhale(win),
         getFish: () => readFish(win),
-        getFx: () => readFx(win),
+        getFx: () => readFxStore(win)[fxEdit],
+        getFxTheme: () => fxEdit,
+        setFxTheme(next) {
+          fxEdit = next === 'light' ? 'light' : 'dark'
+          safe(() => surface.setFx(readFxStore(win)[fxEdit]))
+          if (panel) panel.refresh()
+        },
+        preview: () => safe(() => surface.preview()),
         getTheme: () => safe(() => surface.getTheme(), 'auto'),
         setTheme(next) {
           safe(() => surface.setTheme(next))
           if (panel) panel.refresh()
         },
         setFx(key, value) {
-          const fx = readFx(win)
+          const store = readFxStore(win)
+          const set = store[fxEdit]
           const def = FX_DEFS.filter((d) => d.key === key)[0]
           if (!def) return
-          fx[key] = Math.min(def.max, Math.max(def.min, Number(value) || 0))
-          writeFx(win, fx)
-          safe(() => surface.setFx(fx))
-          safe(() => aura.setEnabled((Number(fx.composer) || 0) > 0))
-          safe(() => lens.setEnabled((Number(fx.lens) || 0) > 0))
+          set[key] = Math.min(def.max, Math.max(def.min, Number(value) || 0))
+          writeFxStore(win, store)
+          safe(() => surface.setFx(store[fxEdit]))
           if (panel) panel.refresh()
         },
         resetFx() {
-          const fx = fxDefaults()
-          writeFx(win, fx)
-          safe(() => surface.setFx(fx))
-          safe(() => aura.setEnabled(true))
-          safe(() => lens.setEnabled(true))
+          const store = readFxStore(win)
+          store[fxEdit] = fxDefaultsFor(fxEdit)
+          writeFxStore(win, store)
+          safe(() => surface.setFx(store[fxEdit]))
           if (panel) panel.refresh()
         },
         setFish(v) {
@@ -2011,8 +2022,6 @@ function createAdapter(doc, win) {
           rect: stage && stage.getBoundingClientRect ? stage.getBoundingClientRect() : null,
         }
       })
-      safe(() => aura.setEnabled((Number(readFx(win).composer) || 0) > 0))
-      safe(() => lens.setEnabled((Number(readFx(win).lens) || 0) > 0))
       const unwireLeaps = wireLeaps(doc, win, () => safe(() => surface.leap()))
       // 空态进入时跃一次：皮肤刚挂上时给一个「系统在呼吸」的信号。
       safe(() => {
@@ -2039,8 +2048,6 @@ function createAdapter(doc, win) {
             panel.destroy()
             panel = null
           }
-          safe(() => aura.destroy())
-          safe(() => lens.destroy())
           surface.destroy()
           dropSurface(doc)
           mounted = null
