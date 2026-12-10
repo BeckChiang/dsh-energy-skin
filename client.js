@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.12.2'
+const SKIN_VERSION = '0.13.0'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -54,7 +54,7 @@ const CSS = [
 
   // 四层漂移光：只有 transform/opacity。
   '.en-parallax{position:absolute;inset:0;translate:calc(var(--en-mx,0) * var(--en-depth,1) * 24px) calc(var(--en-my,0) * var(--en-depth,1) * 24px);contain:layout style}',
-  '.en-layer{position:absolute;inset:-8%;opacity:calc(.85 * var(--en-i,1) * var(--en-lights,1));transform:translate3d(0,0,0);contain:paint;will-change:transform,opacity}',
+  '.en-layer{position:absolute;inset:-8%;opacity:calc(1 * var(--en-i,1) * var(--en-lights,1));transform:translate3d(0,0,0);contain:paint;will-change:transform,opacity}',
   '.en-layer.a{background:radial-gradient(46% 40% at 30% 32%,var(--en-a) 0%,color-mix(in srgb,var(--en-a) 45%,transparent) 38%,transparent 78%);animation:en-drift-a var(--en-dur-a,20s) ease-in-out infinite}',
   '.en-layer.b{background:radial-gradient(48% 42% at 70% 54%,var(--en-b) 0%,color-mix(in srgb,var(--en-b) 45%,transparent) 40%,transparent 80%);animation:en-drift-b var(--en-dur-b,25s) ease-in-out infinite}',
   '.en-layer.c{background:radial-gradient(34% 30% at 62% 14%,var(--en-d) 0%,transparent 76%);opacity:calc(.6 * var(--en-i,1) * var(--en-lights,1))}',
@@ -96,7 +96,8 @@ const CSS = [
   'background:linear-gradient(120deg,color-mix(in srgb,var(--en-a) 55%,transparent),color-mix(in srgb,var(--en-b) 35%,transparent) 45%,color-mix(in srgb,var(--en-c) 60%,transparent));',
   '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}',
   '.en-fish{position:absolute;left:50%;bottom:7%;width:0;height:0;display:none;color:var(--en-fish)}',
-  '.en-whale-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--en-fish)}',
+  '.en-whale-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--en-fish);opacity:0;transition:opacity .35s ease}',
+  '.en-root[data-en-leap="on"] .en-whale-canvas{opacity:1}',
   '.en-root[data-whale="fallback"] .en-fish{display:none}',
   '.en-root[data-whale="fallback"][data-en-leap="on"] .en-fish{display:block}',
   '.en-whale{display:grid;grid-template-columns:repeat(9,6px);grid-auto-rows:6px;color:var(--en-fish);opacity:.85;translate:-50% 0}',
@@ -670,6 +671,14 @@ function createSurface(doc, win, container, ctx) {
   let costNow = 0
   let mixer = 0
   function paintEnergy() {
+    const layers = safe(() => root.querySelectorAll('.en-base .en-layer'), []) || []
+    for (let i = 0; i < layers.length; i += 1) {
+      safe(() => {
+        layers[i].style.opacity = String(
+          Math.min(1, 0.9 * (0.75 + liveNow * 0.55) * (1 + costNow / 25)),
+        )
+      })
+    }
     const base = safe(() => root.querySelector('.en-base'), null)
     const c = costNow / 15
     if (base && base.style && base.style.setProperty) {
@@ -1332,7 +1341,6 @@ function createMachine(surface, win) {
       quiet = 0
       safe(() => surface.setEnergy(0.05))
       surface.setState('ready')
-      surface.leap()
       settle = win.setTimeout(() => {
         settle = 0
         surface.setState('idle')
@@ -1939,14 +1947,14 @@ function readFish(win) {
 
 /** 效果注册表：面板、持久化、CSS 开关都从这里派生，后续加效果只加一行。 */
 const FX_DEFS = [
-  { key: 'intensity', group: '背景', label: '整体强度', hint: '所有光效的总亮度倍数；0 = 完全看不到，往上拉立刻变亮', kind: 'range', min: 0, max: 240, step: 10, def: 160, unit: '%' },
-  { key: 'speed', group: '背景', label: '漂移速度', hint: '光团游走、光带旋转、光点上浮的共同速度', kind: 'range', min: 25, max: 400, step: 25, def: 175, unit: '%' },
-  { key: 'lights', group: '背景', label: '四层漂移光', hint: '粉/蓝/紫/青四团主色光，动得最明显的就是它', kind: 'range', min: 0, max: 240, step: 10, def: 150, unit: '%' },
-  { key: 'sheen', group: '背景', label: '旋转光带', hint: '横跨屏幕缓慢旋转的一条彩色光带', kind: 'range', min: 0, max: 240, step: 10, def: 120, unit: '%' },
-  { key: 'cross', group: '光效', label: '交叠高光', hint: '两团光交汇处混出的第三种颜色（1+1=3）', kind: 'range', min: 0, max: 240, step: 10, def: 130, unit: '%' },
-  { key: 'activity', group: '联动', label: '会话活动联动', hint: '会话在跑时背景加速、变亮；0 = 完全静止不联动', kind: 'range', min: 0, max: 300, step: 10, def: 150, unit: '%' },
-  { key: 'burn', group: '联动', label: '花费配色', hint: '本会话花费越高，背景色相从冷青蓝推向暖品红（0–15 元）', kind: 'range', min: 0, max: 300, step: 10, def: 150, unit: '%' },
-  { key: 'ui', group: '状态', label: '侧栏状态层', hint: '侧栏 hover 8% / 选中 12% 的胶囊底色', kind: 'range', min: 0, max: 200, step: 10, def: 100, unit: '%' },
+  { key: 'intensity', group: '背景', label: '整体强度', hint: '所有光效的总亮度倍数；0 = 完全看不到，往上拉立刻变亮', kind: 'range', min: 0, max: 400, step: 10, def: 200, unit: '%' },
+  { key: 'speed', group: '背景', label: '漂移速度', hint: '光团游走、光带旋转、光点上浮的共同速度', kind: 'range', min: 25, max: 500, step: 25, def: 250, unit: '%' },
+  { key: 'lights', group: '背景', label: '四层漂移光', hint: '粉/蓝/紫/青四团主色光；默认已是原来的 1.5 倍', kind: 'range', min: 0, max: 440, step: 10, def: 220, unit: '%' },
+  { key: 'sheen', group: '背景', label: '旋转光带', hint: '横跨屏幕缓慢旋转的彩色光带；默认已加强', kind: 'range', min: 0, max: 440, step: 10, def: 220, unit: '%' },
+  { key: 'cross', group: '光效', label: '交叠高光', hint: '两团光交汇处混出的第三种颜色（1+1=3）', kind: 'range', min: 0, max: 440, step: 10, def: 220, unit: '%' },
+  { key: 'activity', group: '联动', label: '会话活动联动', hint: '会话在跑时背景加速、变亮；0 = 完全静止不联动', kind: 'range', min: 0, max: 400, step: 10, def: 200, unit: '%' },
+  { key: 'burn', group: '联动', label: '花费配色', hint: '0 元冷青蓝 → 15 元暖品红，越高越暖', kind: 'range', min: 0, max: 400, step: 10, def: 200, unit: '%' },
+  { key: 'ui', group: '状态', label: '侧栏状态层', hint: '侧栏 hover 8% / 选中 12% 的胶囊底色', kind: 'range', min: 0, max: 300, step: 10, def: 150, unit: '%' },
 ]
 const THEME_KEY = 'dsh.energy.theme'
 
