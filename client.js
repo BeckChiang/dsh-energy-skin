@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.9.0'
+const SKIN_VERSION = '0.9.1'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -915,51 +915,10 @@ function createSurface(doc, win, container, ctx) {
 function attachRegions(doc, win, root) {
   const band = doc.createElement('div')
   band.setAttribute('class', 'en-band')
-  const frame = doc.createElement('div')
-  frame.setAttribute('class', 'en-frame')
-  const ring = doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  ring.setAttribute('class', 'en-ring')
-  const defs = doc.createElementNS('http://www.w3.org/2000/svg', 'defs')
-  const grad = doc.createElementNS('http://www.w3.org/2000/svg', 'linearGradient')
-  grad.setAttribute('id', 'en-ring-grad')
-  grad.setAttribute('x1', '0%'); grad.setAttribute('y1', '0%')
-  grad.setAttribute('x2', '100%'); grad.setAttribute('y2', '100%')
-  for (const [off, v] of [['0%', 'var(--en-a)'], ['50%', 'var(--en-b)'], ['100%', 'var(--en-c)']]) {
-    const stop = doc.createElementNS('http://www.w3.org/2000/svg', 'stop')
-    stop.setAttribute(off.startsWith('0') ? 'offset' : 'offset', off)
-    stop.setAttribute('stop-color', v)
-    grad.appendChild(stop)
-  }
-  defs.appendChild(grad)
-  const path = doc.createElementNS('http://www.w3.org/2000/svg', 'rect')
-  path.setAttribute('class', 'en-ring-path')
-  path.setAttribute('fill', 'none')
-  path.setAttribute('stroke', 'url(#en-ring-grad)')
-  path.setAttribute('stroke-width', '3')
-  path.setAttribute('stroke-dasharray', '120 4000')
-  ring.appendChild(defs)
-  ring.appendChild(path)
-  frame.appendChild(ring)
-  const sel = doc.createElement('div')
-  sel.setAttribute('class', 'en-sel')
-  const hl = doc.createElement('div')
-  hl.setAttribute('class', 'en-hl')
   root.appendChild(band)
-  root.appendChild(frame)
-  root.appendChild(sel)
-  root.appendChild(hl)
 
   let timer = 0
   let disposed = false
-  const styleOf = () => {
-    const el = safe(() => doc.documentElement, null)
-    return el && el.style ? el.style : null
-  }
-  const setVar = (name, value) => {
-    const st = styleOf()
-    if (st && st.setProperty) safe(() => st.setProperty(name, value))
-  }
-  const rectOf = (el) => (el && el.getBoundingClientRect ? el.getBoundingClientRect() : null)
 
   function sidebar() {
     return safe(
@@ -967,156 +926,44 @@ function attachRegions(doc, win, root) {
       null,
     )
   }
-  function composer() {
-    const input = safe(() => doc.querySelector('textarea,[contenteditable="true"]'), null)
-    if (!input) return null
-    const base = safe(() => input.getBoundingClientRect(), null)
-    let node = input
-    let best = input
-    for (let depth = 0; depth < 6 && node && node.parentElement; depth += 1) {
-      node = node.parentElement
-      const rect = safe(() => node.getBoundingClientRect(), null)
-      if (!rect || !rect.width || !base) continue
-      if (rect.width > base.width * 1.6 || rect.height > base.height * 3.4) break
-      const buttons = safe(() => node.querySelectorAll('button, [role="button"], [role="combobox"]').length, 0) || 0
-      const hasSend = safe(
-        () =>
-          Boolean(
-            node.querySelector(
-              '[aria-label*="发送"], [title*="发送"], [aria-label*="Send"], [title*="Send"], [data-testid*="send"]',
-            ),
-          ),
-        false,
-      )
-      if ((hasSend || buttons >= 3) && rect.height > base.height) best = node
-    }
-    if (best && best !== input) locked = best
-    return best
-  }
-  function place(el, target, cls, inset) {
-    const r = rectOf(target)
-    if (!r || r.width < 8 || r.height < 8) {
-      safe(() => el.classList.remove(cls))
-      return
-    }
-    const pad = inset || 0
-    el.style.left = Math.round(r.left - pad) + 'px'
-    el.style.top = Math.round(r.top - pad) + 'px'
-    el.style.width = Math.round(r.width + pad * 2) + 'px'
-    el.style.height = Math.round(r.height + pad * 2) + 'px'
-    safe(() => el.classList.add(cls))
-  }
 
+  /** 只做一件事：把侧栏的宽高写进变量，竖向光带自己贴过去。 */
   function measure() {
     if (disposed) return
+    const el = safe(() => doc.documentElement, null)
+    const style = el && el.style ? el.style : null
+    if (!style || !style.setProperty) return
     const viewW = Math.max(1, Number(safe(() => win.innerWidth, 0)) || 0)
-    const side = rectOf(sidebar())
-    if (side && side.width > 80 && side.width < viewW * 0.6) {
-      setVar('--en-side-x', Math.round(side.left) + 'px')
-      setVar('--en-side-w', Math.round(side.width) + 'px')
-    } else {
-      setVar('--en-side-x', '0px')
-      setVar('--en-side-w', Math.round(viewW * 0.2) + 'px')
-    }
-    const box = rectOf(composer())
-    if (box && box.width > 120) {
-      const pad = 3
-      frame.style.left = Math.round(box.left - pad) + 'px'
-      frame.style.top = Math.round(box.top - pad) + 'px'
-      frame.style.width = Math.round(box.width + pad * 2) + 'px'
-      frame.style.height = Math.round(box.height + pad * 2) + 'px'
-      const radius = safe(() => win.getComputedStyle(box).borderRadius, '')
-      if (radius) frame.style.borderRadius = String(radius).split(' ')[0]
-      if (ring && ring.setAttribute) {
-        const fw = Math.round(box.width + pad * 2)
-        const fh = Math.round(box.height + pad * 2)
-        ring.setAttribute('viewBox', '0 0 ' + fw + ' ' + fh)
-        const rx = Math.max(4, parseFloat((String(radius).match(/[\d.]+/) || ['24'])[0]) || 24)
-        const rectPath = ring.querySelector('.en-ring-path')
-        if (rectPath) {
-          rectPath.setAttribute('x', '1.5')
-          rectPath.setAttribute('y', '1.5')
-          rectPath.setAttribute('width', String(Math.max(1, fw - 3)))
-          rectPath.setAttribute('height', String(Math.max(1, fh - 3)))
-          rectPath.setAttribute('rx', String(Math.min(rx, Math.min(fw, fh) / 2)))
-          rectPath.setAttribute('ry', String(Math.min(rx, Math.min(fw, fh) / 2)))
-          const r2 = Math.min(rx, Math.min(fw, fh) / 2)
-          const perim = 2 * (fw - 3 + fh - 3) - (8 - 2 * Math.PI) * r2
-          rectPath.setAttribute('stroke-dasharray', '120 ' + String(Math.max(200, Math.round(perim))))
-          safe(() => ring.style.setProperty('--en-perim', Math.round(perim) + 'px'))
-        }
-      }
-      setVar('--en-ct-x', Math.round(box.left) + 'px')
-      setVar('--en-ct-w', Math.round(box.width) + 'px')
-      safe(() => frame.style.removeProperty('display'))
-    } else {
-      safe(() => frame.style.setProperty('display', 'none'))
-    }
-    const host = sidebar()
-    const active = host
-      ? safe(
-          () =>
-            host.querySelector(
-              '[aria-current]:not([aria-current="false"]),[aria-selected="true"],[data-active="true"],[data-selected="true"],[class*="active"],[class*="Active"],[class*="selected"],[class*="Selected"]',
-            ),
-          null,
-        )
-      : null
-    place(sel, active, 'on', 0)
-  }
-
-  function onMove(event) {
-    if (disposed) return
-    const host = sidebar()
-    if (!host) return
-    const hit = safe(() => {
-      const row = event.target && event.target.closest
-        ? event.target.closest('a,button,[role="option"],[role="button"],li')
-        : null
-      return row && host.contains(row) ? row : null
+    const side = safe(() => {
+      const node = sidebar()
+      return node && node.getBoundingClientRect ? node.getBoundingClientRect() : null
     }, null)
-    if (hit) place(hl, hit, 'on', 0)
-    else safe(() => hl.classList.remove('on'))
+    if (side && side.width > 80 && side.width < viewW * 0.6) {
+      style.setProperty('--en-side-x', Math.round(side.left) + 'px')
+      style.setProperty('--en-side-w', Math.round(side.width) + 'px')
+    } else {
+      style.setProperty('--en-side-x', '0px')
+      style.setProperty('--en-side-w', Math.round(viewW * 0.2) + 'px')
+    }
   }
 
   function onScroll() {
     safe(() => win.clearTimeout(timer))
-    timer = safe(() => win.setTimeout(measure, 80), 0)
+    timer = safe(() => win.setTimeout(measure, 150), 0)
   }
 
   measure()
-  let ro = null
-  if (win.ResizeObserver) {
-    ro = new win.ResizeObserver(() => measure())
-    safe(() => {
-      const probe = composer()
-      if (probe) ro.observe(probe)
-    })
-  }
-  const onKey = () => {
-    measure()
-    safe(() => win.setTimeout(measure, 40))
-    safe(() => win.setTimeout(measure, 120))
-  }
-  safe(() => doc.addEventListener('keydown', onKey, true))
-  safe(() => doc.addEventListener('keyup', onKey, true))
-  safe(() => doc.addEventListener('input', onScroll, true))
-  safe(() => doc.addEventListener('pointermove', onMove, true))
+  const poll = safe(() => win.setInterval(measure, 3000), 0)
   safe(() => win.addEventListener('resize', onScroll))
   safe(() => win.addEventListener('scroll', onScroll, true))
-  const poll = safe(() => win.setInterval(measure, 1500), 0)
+
   return {
+    frame: null,
     reflow: measure,
-    frame,
     dispose() {
       disposed = true
       if (poll) safe(() => win.clearInterval(poll))
-      if (ro) safe(() => ro.disconnect())
       if (timer) safe(() => win.clearTimeout(timer))
-      safe(() => doc.removeEventListener('input', onScroll, true))
-      safe(() => doc.removeEventListener('keydown', onKey, true))
-      safe(() => doc.removeEventListener('keyup', onKey, true))
-      safe(() => doc.removeEventListener('pointermove', onMove, true))
       safe(() => win.removeEventListener('resize', onScroll))
       safe(() => win.removeEventListener('scroll', onScroll, true))
     },
