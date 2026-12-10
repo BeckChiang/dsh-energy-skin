@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.13.0'
+const SKIN_VERSION = '0.13.2'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -36,12 +36,12 @@ const CSS = [
   // 这才是 0.3.1 仍把核显吃满的原因。柔光用「宽过渡的 radial-gradient」直接画，观感等价、成本接近 0。
   '.en-root{--en-a:#ff5d7d;--en-b:#2f6df6;--en-c:#12c7d6;--en-d:#9b6cf6;--en-fish:#12202e;',
   '.en-base,.en-glow{opacity:var(--en-tint,1)}',
-  '.en-base{transition:filter 1.5s linear,opacity 1.1s ease}',
-  '.en-root[data-en-flow="off"] .en-layer.a{animation-duration:calc(var(--en-dur-a,20s) * 1.7)}',
-  '.en-root[data-en-flow="off"] .en-layer.b{animation-duration:calc(var(--en-dur-b,25s) * 1.7)}',
-  '.en-root[data-en-flow="off"] .en-layer.c{animation-duration:calc(var(--en-dur-c,35s) * 1.7)}',
-  '.en-root[data-en-flow="off"] .en-layer.d{animation-duration:calc(var(--en-dur-d,42s) * 1.7)}',
-  '.en-root[data-en-flow="off"] .en-sheen{animation-duration:calc(var(--en-dur-sheen,40s) * 1.7)}',
+  '.en-base{opacity:calc(var(--en-tint,.8) * var(--en-k,1));filter:hue-rotate(var(--en-shift,0deg)) saturate(1.08);transition:filter 1.2s linear,opacity 1.1s ease}',
+  '.en-root[data-en-flow="off"] .en-layer.a{animation-duration:calc(var(--en-dur-a,20s) * 1.3)}',
+  '.en-root[data-en-flow="off"] .en-layer.b{animation-duration:calc(var(--en-dur-b,25s) * 1.3)}',
+  '.en-root[data-en-flow="off"] .en-layer.c{animation-duration:calc(var(--en-dur-c,35s) * 1.3)}',
+  '.en-root[data-en-flow="off"] .en-layer.d{animation-duration:calc(var(--en-dur-d,42s) * 1.3)}',
+  '.en-root[data-en-flow="off"] .en-sheen{animation-duration:calc(var(--en-dur-sheen,40s) * 1.3)}',
   // 花费色相：一层静态暖色叠加，只动 opacity，GPU 几乎白嫖。
   '.en-warm{position:absolute;inset:-10%;pointer-events:none;opacity:var(--en-cost,0);mix-blend-mode:screen;',
   'transition:opacity 1.6s ease;background:radial-gradient(58% 52% at 46% 48%,rgba(255,92,120,.62) 0%,rgba(255,150,90,.34) 42%,transparent 78%),',
@@ -121,11 +121,11 @@ const CSS = [
   '.en-root[data-en="thinking"] .en-layer.b{animation-duration:calc(var(--en-dur-b,25s) * .38)}',
   '.en-root[data-en="responding"] .en-cross{opacity:calc(1 * var(--en-i,1) * var(--en-cross,1) * var(--en-live,1))}',
   '.en-root[data-en="responding"] .en-layer{opacity:calc(.85 * var(--en-i,1) * var(--en-lights,1) * var(--en-live,1))}',
-  '.en-root[data-en="responding"] .en-layer.a{animation-duration:calc(var(--en-dur-a,20s) / var(--en-boost,1))}',
-  '.en-root[data-en="responding"] .en-layer.b{animation-duration:calc(var(--en-dur-b,25s) / var(--en-boost,1))}',
-  '.en-root[data-en="responding"] .en-layer.c{animation-duration:calc(var(--en-dur-c,35s) / var(--en-boost,1))}',
-  '.en-root[data-en="responding"] .en-layer.d{animation-duration:calc(var(--en-dur-d,42s) / var(--en-boost,1))}',
-  '.en-root[data-en="responding"] .en-sheen{animation-duration:calc(var(--en-dur-sheen,40s) / var(--en-boost,1))}',
+  '.en-root[data-en="responding"] .en-layer.a{animation-duration:calc(var(--en-dur-a,20s) / 1.8)}',
+  '.en-root[data-en="responding"] .en-layer.b{animation-duration:calc(var(--en-dur-b,25s) / 1.8)}',
+  '.en-root[data-en="responding"] .en-layer.c{animation-duration:calc(var(--en-dur-c,35s) / 1.8)}',
+  '.en-root[data-en="responding"] .en-layer.d{animation-duration:calc(var(--en-dur-d,42s) / 1.8)}',
+  '.en-root[data-en="responding"] .en-sheen{animation-duration:calc(var(--en-dur-sheen,40s) / 1.8)}',
   '.en-root[data-en="ready"] .en-cross{background:radial-gradient(34% 30% at 52% 46%,var(--en-a) 0%,var(--en-c) 46%,transparent 78%)}',
 
   // 鼠标经过侧栏/列表时的 Google 式状态层（8% hover / 12% selected 的口径，圆角胶囊）。
@@ -551,11 +551,7 @@ function createSurface(doc, win, container, ctx) {
   const parallax = doc.createElement('div')
   parallax.setAttribute('class', 'en-parallax')
   base.setAttribute('class', 'en-base')
-  try {
-    const t = Math.max(0, Math.min(1, (readTint(win) || 0) / 100))
-    base.style.opacity = String(t)
-    base.style.transition = 'opacity .2s ease'
-  } catch (e) { /* 测试桩没有 style */ }
+  /* 透明度交给 CSS（--en-tint × --en-k），不再写内联，避免盖掉滑块的 tint。 */
   base.appendChild(parallax)
   root.appendChild(base)
 
@@ -679,18 +675,14 @@ function createSurface(doc, win, container, ctx) {
         )
       })
     }
-    const base = safe(() => root.querySelector('.en-base'), null)
     const c = costNow / 15
-    if (base && base.style && base.style.setProperty) {
-      safe(() => {
-        base.style.opacity = String(
-          Math.max(0.12, Math.min(1, (readTint(win) / 100) * (0.78 + liveNow * 0.22))),
-        )
-        root.style.setProperty('--en-boost', (1 + liveNow * 1.6).toFixed(2))
-        root.style.setProperty('--en-cost', (c * 0.92).toFixed(3))
-      })
-    }
-    safe(() => root.style.setProperty('--en-tint', String(Math.max(0.12, (0.78 + liveNow * 0.22)))))
+    const k = (0.82 + liveNow * 0.3).toFixed(2)
+    const shift = Math.round((c * 168 - 46) / 2) * 2
+    safe(() => {
+      root.style.setProperty('--en-k', k)
+      root.style.setProperty('--en-shift', shift + 'deg')
+      root.style.setProperty('--en-cost', (c * 0.92).toFixed(3))
+    })
   }
   function stepMix() {
     const dl = liveTarget - liveNow
@@ -786,18 +778,20 @@ function createSurface(doc, win, container, ctx) {
 
   function setFlow(on) {
     if (destroyed) return
-    safe(() => root.setAttribute('data-en-flow', on ? 'on' : 'off'))
+    const want = on ? 'on' : 'off'
+    if (root.getAttribute('data-en-flow') === want) return
+    safe(() => root.setAttribute('data-en-flow', want))
   }
 
   function setState(next) {
     if (destroyed) return
+    if (root.getAttribute('data-en') === next) return
     safe(() => root.setAttribute('data-en', next))
   }
 
   applyAttrs()
   safe(() => root.setAttribute('data-en-flow', 'off'))
-  glow = attachCanvasGlow(doc, win, root, glowCanvas)
-  if (glow) safe(() => glow.setFx(fx))
+  // 旧 canvas 背景已停用：它盖住 DOM 图层，滑块改了也看不见。
   const governor = attachGovernor()
 
   // 帧率托管：只在「自动」档生效。连续掉帧就降档，稳定一阵再升回来，
@@ -1603,7 +1597,11 @@ function createPanel(doc, win, api) {
         input.step = String(def.step)
         const val = doc.createElement('b')
         val.className = 'en-p-val'
-        input.addEventListener('input', () => api.setFx(def.key, Number(input.value)))
+        input.addEventListener('input', () => {
+          const cur = api.getFx ? api.getFx() : {}
+          const next = Object.assign({}, cur, { [def.key]: Number(input.value) })
+          api.setFx(next)
+        })
         wrap.appendChild(input)
         wrap.appendChild(val)
         row.appendChild(wrap)
