@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.11.2'
+const SKIN_VERSION = '0.11.3'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -659,7 +659,11 @@ function createSurface(doc, win, container, ctx) {
     safe(() => root.setAttribute('data-en-anim', animOff ? 'off' : 'on'))
     safe(() => root.setAttribute('data-en-ui', amt('ui') > 0 ? 'on' : 'off'))
     const speed = Math.max(0.25, (Number(fx.speed) || 100) / 100)
-    style.setProperty('--en-i', String(Math.pow(Math.max(0, (Number(fx.intensity) || 0) / 100), 1.6)))
+    {
+      const dark = !!(doc.body && doc.body.hasAttribute && doc.body.hasAttribute('data-ds-dark-theme'))
+      const base = Math.pow(Math.max(0, (Number(fx.intensity) || 0) / 100), 1.6)
+      style.setProperty('--en-i', String(base * (dark ? 1 : 1.35)))
+    }
     style.setProperty('--en-dur-a', (24 / speed).toFixed(2) + 's')
     style.setProperty('--en-dur-b', (29 / speed).toFixed(2) + 's')
     style.setProperty('--en-dur-c', (35 / speed).toFixed(2) + 's')
@@ -1542,26 +1546,10 @@ function createPanel(doc, win, api) {
   hueNote.textContent = '色相摆动已并入「旋转光带」：逐帧滤镜会把核显喂满，改成静态色相 + 旋转位移，观感接近但几乎不耗 GPU。'
   panel.appendChild(hueNote)
 
-  const fxThemeRow = doc.createElement('div')
-  fxThemeRow.className = 'en-p-row'
-  const fxThemeLabel = doc.createElement('span')
-  fxThemeLabel.className = 'en-p-lab'
-  fxThemeLabel.textContent = '参数主题'
-  const fxThemeWrap = doc.createElement('span')
-  fxThemeWrap.className = 'en-p-chips'
-  const fxThemeBtns = {}
-  for (const [value, label] of [['dark', '深色'], ['light', '浅色']]) {
-    const btn = doc.createElement('button')
-    btn.type = 'button'
-    btn.className = 'en-p-chip'
-    btn.textContent = label
-    btn.addEventListener('click', () => api.setFxTheme && api.setFxTheme(value))
-    fxThemeWrap.appendChild(btn)
-    fxThemeBtns[value] = btn
-  }
-  fxThemeRow.appendChild(fxThemeLabel)
-  fxThemeRow.appendChild(fxThemeWrap)
-  panel.appendChild(fxThemeRow)
+  const fxThemeNote = doc.createElement('p')
+  fxThemeNote.className = 'en-p-note'
+  fxThemeNote.textContent = '参数主题跟随「配色」自动切换：点浅色/深色只用一个开关，下方滑条会换成那套参数。'
+  panel.appendChild(fxThemeNote)
 
   const previewRow = doc.createElement('div')
   previewRow.className = 'en-p-actions'
@@ -1729,8 +1717,6 @@ function createPanel(doc, win, api) {
       const fish = api.getFish ? api.getFish() : 1
       fishInput.value = String(Math.round(fish * 100))
       fishVal.textContent = fish.toFixed(1) + 'x'
-      const fxThemeNow = api.getFxTheme ? api.getFxTheme() : 'dark'
-      for (const key of Object.keys(fxThemeBtns)) fxThemeBtns[key].classList.toggle('on', key === fxThemeNow)
       const fx = api.getFx ? api.getFx() : {}
       for (const c of fxControls) {
         const v = Number(fx[c.def.key]) || 0
@@ -1947,7 +1933,7 @@ function dropSurface(doc) {
 function createAdapter(doc, win) {
   let machine = null
   let currentMode = 'auto'
-  let fxEdit = 'dark'
+  let fxEdit = (function () { try { return resolvedTheme(win) } catch (e) { return 'dark' } })()
   let panel = null
   let mounted = null
   return {
@@ -1985,6 +1971,7 @@ function createAdapter(doc, win) {
         getTheme: () => safe(() => surface.getTheme(), 'auto'),
         setTheme(next) {
           safe(() => surface.setTheme(next))
+          safe(() => surface.setFx(readFxStore(win)[resolvedTheme(win)]))
           const resolved = next === 'auto'
             ? (safe(() => (win.matchMedia && win.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'), 'dark'))
             : next
