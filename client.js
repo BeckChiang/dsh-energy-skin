@@ -21,7 +21,7 @@
 const MODULE_ID = '@beckchiang/dsh-energy-skin'
 const SKIN_ID = 'energy'
 const SKIN_NAME = '能量（Google AI 时代）'
-const SKIN_VERSION = '0.11.1'
+const SKIN_VERSION = '0.11.2'
 const ENABLED_KEY = 'dsh.energy.enabled'
 const TINT_KEY = 'dsh.energy.tint'
 const WHALE_KEY = 'dsh.energy.whale'
@@ -568,6 +568,11 @@ function createSurface(doc, win, container, ctx) {
   const parallax = doc.createElement('div')
   parallax.setAttribute('class', 'en-parallax')
   base.setAttribute('class', 'en-base')
+  try {
+    const t = Math.max(0, Math.min(1, (readTint(win) || 0) / 100))
+    base.style.opacity = String(t)
+    base.style.transition = 'opacity .2s ease'
+  } catch (e) { /* 测试桩没有 style */ }
   base.appendChild(parallax)
   root.appendChild(base)
 
@@ -654,7 +659,7 @@ function createSurface(doc, win, container, ctx) {
     safe(() => root.setAttribute('data-en-anim', animOff ? 'off' : 'on'))
     safe(() => root.setAttribute('data-en-ui', amt('ui') > 0 ? 'on' : 'off'))
     const speed = Math.max(0.25, (Number(fx.speed) || 100) / 100)
-    style.setProperty('--en-i', String(Math.max(0.3, (Number(fx.intensity) || 100) / 100)))
+    style.setProperty('--en-i', String(Math.pow(Math.max(0, (Number(fx.intensity) || 0) / 100), 1.6)))
     style.setProperty('--en-dur-a', (24 / speed).toFixed(2) + 's')
     style.setProperty('--en-dur-b', (29 / speed).toFixed(2) + 's')
     style.setProperty('--en-dur-c', (35 / speed).toFixed(2) + 's')
@@ -814,6 +819,15 @@ function createSurface(doc, win, container, ctx) {
 
   function setTheme(next) {
     if (next !== 'auto' && next !== 'light' && next !== 'dark') return false
+    // 明暗真正落到 DSH 主题属性：切配色 = 整个界面一起变
+    safe(() => {
+      const b = doc.body
+      if (!b) return
+      const dark = next === 'dark' || (next === 'auto' && !!(win.matchMedia && win.matchMedia('(prefers-color-scheme: dark)').matches))
+      if (dark) b.setAttribute('data-ds-dark-theme', '')
+      else b.removeAttribute('data-ds-dark-theme')
+      win.dispatchEvent(new win.Event('resize'))
+    })
     themeChoice = next
     writeTheme(win, next)
     applyAttrs()
@@ -1449,7 +1463,7 @@ function createPanel(doc, win, api) {
     tintWrap.style.gap = '8px'
     const tintInput = doc.createElement('input')
     tintInput.type = 'range'
-    tintInput.min = '5'
+    tintInput.min = '0'
     tintInput.max = '100'
     tintInput.step = '1'
     tintInput.value = String(api.getTint())
@@ -1468,7 +1482,7 @@ function createPanel(doc, win, api) {
     tintRow.appendChild(tintWrap)
     panel.appendChild(tintRow)
 
-    const GROUPS = ['背景', '光效', '交互', '状态']
+    const GROUPS = ['背景', '光效', '联动', '交互', '状态']
     const fxControls = []
     for (const group of GROUPS) {
       const defs = FX_DEFS.filter((d) => d.group === group)
@@ -1829,7 +1843,7 @@ function readFish(win) {
 
 /** 效果注册表：面板、持久化、CSS 开关都从这里派生，后续加效果只加一行。 */
 const FX_DEFS = [
-  { key: 'intensity', group: '背景', label: '整体强度', hint: '所有光效的总亮度倍数；往上拉立刻变亮', kind: 'range', min: 30, max: 240, step: 10, def: 150, unit: '%' },
+  { key: 'intensity', group: '背景', label: '整体强度', hint: '所有光效的总亮度倍数；0 = 完全看不到，往上拉立刻变亮', kind: 'range', min: 0, max: 240, step: 10, def: 130, unit: '%' },
   { key: 'speed', group: '背景', label: '漂移速度', hint: '光团游走、光带旋转、光点上浮的共同速度', kind: 'range', min: 25, max: 400, step: 25, def: 175, unit: '%' },
   { key: 'lights', group: '背景', label: '四层漂移光', hint: '粉/蓝/紫/青四团主色光，动得最明显的就是它', kind: 'range', min: 0, max: 240, step: 10, def: 150, unit: '%' },
   { key: 'sheen', group: '背景', label: '旋转光带', hint: '横跨屏幕缓慢旋转的一条彩色光带', kind: 'range', min: 0, max: 240, step: 10, def: 120, unit: '%' },
@@ -1971,6 +1985,11 @@ function createAdapter(doc, win) {
         getTheme: () => safe(() => surface.getTheme(), 'auto'),
         setTheme(next) {
           safe(() => surface.setTheme(next))
+          const resolved = next === 'auto'
+            ? (safe(() => (win.matchMedia && win.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'), 'dark'))
+            : next
+          fxEdit = resolved === 'light' ? 'light' : 'dark'
+          safe(() => surface.setFx(readFxStore(win)[fxEdit]))
           if (panel) panel.refresh()
         },
         setFx(key, value) {
@@ -2015,7 +2034,9 @@ function createAdapter(doc, win) {
         },
         setTint(v) {
           safe(() => win.localStorage.setItem(TINT_KEY, String(v)))
-          ensureSurface(doc, v)
+          const t = Math.max(0, Math.min(100, Number(v) || 0)) / 100
+          safe(() => stage.querySelector('.en-base').style.opacity = String(t))
+          safe(() => win.dispatchEvent(new win.Event('resize')))
         },
         hosted: () => !!win.__DSHSkinHost,
         disable() {
